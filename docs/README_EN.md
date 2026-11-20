@@ -2,34 +2,34 @@
 
 [中文](../README.md) | English
 
-An open-source, 100% local desktop convene history exporter and analyzer for **Wuthering Waves** (CN & Global servers), built with Electron, Vue 3, Vite, ECharts, and ExcelJS for **Windows**, **macOS**, and **Linux**.
+An open-source, 100% local desktop convene history exporter and analyzer for **Wuthering Waves** (CN & Global servers), powered by **Tauri v2 + Rust + React 19 + Vite 8 (Rolldown) + Tailwind CSS v4 + TypeScript 7 (`tsgo`) + Oxc** for **Windows**, **macOS**, and **Linux**.
 
 ## Features
 
-- **Wuthering Waves v3.4+ XOR Log Decryption**: Automatically locates `Client.log` across Windows (Registry, running process, official/Steam/WeGame/Epic), macOS (App Store container & `~/Library/Client`), and Linux, decoding both v3.4+ XOR-obfuscated logs and legacy plaintext logs.
-- **Built-in Cloud WuWa Capture (CN)**: Sign in through an embedded window without installing the game client — open Tools → Convene History to auto-capture the URL on Windows, macOS, or Linux.
-- **Paste URL & Drag-and-Drop**: Paste convene links from mobile/PC, or drag & drop `Client.log` or JSON backup files directly onto the app window.
+- **Native Rust v3.4+ XOR Log Decryption**: Automatically locates `Client.log` across Windows (native Registry API, running process, official/Steam/WeGame/Epic), macOS (App Store container & `~/Library/Client`), and Linux, decoding both v3.4+ XOR-obfuscated logs and legacy plaintext logs.
+- **Sandboxed Cloud WuWa Capture (CN)**: Sign in through a dedicated WebView window with zero remote IPC exposure — open Tools → Convene History to auto-capture the URL on Windows, macOS, or Linux.
+- **Paste URL & Native Drag-and-Drop**: Paste convene links from mobile/PC, or drag & drop `Client.log` or JSON backup files directly onto the app window.
+- **Complete 5-Language Localization**: Supports **简体中文**, **繁體中文**, **English**, **日本語**, and **한국어** with automatic OS locale detection on first launch — covering all UI views, backend progress/error messages, all 13 official banner names, Resonator/Weapon types, known standard 5★ names, and exported Excel workbooks.
 - **All 13 Banner Types (`cardPoolType` 1–13)**: Covers Featured, Weapon, Standard, Beginner (50 pity), Beginner's Choice, Giveback Custom, New Voyage, Collab, and Reverb banners across CN (`aki-game2.com`) and Global (`aki-game2.net`).
 - **Lossless ID-less Sequence Merging**: Uses language-agnostic `(time, resourceId, qualityLevel, count)` fingerprints with contiguous anchor alignment, SCS gap fallback, multiplicity capping (preserving duplicate 3★ weapons in the same 10-pull), and synthetic-ID healing.
-- **Rich Local Analytics**: Live 5★/4★ pity meters, 50/50 win rate (excluding guaranteed hits from the denominator), average pulls per 5★ and per limited UP, Astrite spent, ECharts rarity & pity distribution charts, and searchable pull history.
+- **Rich Local Analytics**: Live 5★/4★ pity meters, 50/50 win rate (excluding guaranteed hits from the denominator), average pulls per 5★ and per limited UP, Astrite spent, ECharts 6 rarity & pity distribution charts, and searchable pull history.
 - **Multi-Format Export & Import**:
-  - **Excel (`.xlsx`)**: Summary dashboard sheet, styled per-banner sheets, and lossless `rawData`.
-  - **Native JSON Backup** (`wuwa-gacha-export-v1`) and **WuWa Tracker JSON** bidirectional import/export with automatic `UTC ↔ CST (UTC+8)` conversion.
+  - **Excel (`.xlsx`)**: Native Rust `rust_xlsxwriter` generator producing a styled Summary dashboard, per-banner sheets, and lossless `rawData`.
+  - **Native JSON Backup** (`wuwa-gacha-export-v1`, backward-compatible with `kuro-gacha-export-v1`) and **WuWa Tracker JSON** bidirectional import/export with automatic `UTC ↔ CST (UTC+8)` conversion.
 
 ## Download
 
-Download the latest installer for Windows, macOS, or Linux from [GitHub Releases](https://github.com/h-void/wuwa-gacha-export/releases).
+Download the latest native installer (~5–10 MB) for Windows, macOS, or Linux from [GitHub Releases](https://github.com/h-void/wuwa-gacha-export/releases).
 
 ## Development
 
 ```bash
-npm install
-npm run dev
-npm run typecheck
-npm test
-npm run build:app
+pnpm install
+pnpm tauri:dev
+pnpm check:all
+pnpm tauri:build
 ```
 
 ## License
 
-[MIT](../LICENSE)
+[MIT](./LICENSE)

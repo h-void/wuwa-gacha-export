@@ -1,0 +1,26 @@
+[package]
+name = "wuwa-gacha-export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Wuthering Waves (鸣潮) convene history desktop exporter and analyzer powered by Tauri v2 + Rust."
+
+[lib]
+name = "wuwa_gacha_export_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tokio = { version = "1", features = ["fs", "rt-multi-thread", "sync", "time"] }
+url = "2"
+wuwa-core = { path = "../crates/wuwa-core" }

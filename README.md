@@ -2,19 +2,28 @@
 
 中文 | [English](./docs/README_EN.md)
 
-一款开源、纯本地存储的《鸣潮》（Wuthering Waves，国服 & 国际服）唤取（抽卡）记录导出与统计桌面工具，支持 **Windows**、**macOS** 与 **Linux**。
+一款开源、纯本地存储的《鸣潮》（Wuthering Waves，国服 & 国际服）唤取（抽卡）记录导出与统计桌面工具，基于 **Tauri v2 + Rust + React 19 + Vite 8 + Tailwind CSS v4** 构建，原生支持 **Windows**、**macOS** 与 **Linux**，安装包仅约 **5–10 MB**，冷启动毫秒级。
 
 ## 核心特性
 
-- **原生适配鸣潮 v3.4+ 加密日志**：自动定位 Windows（注册表 / 运行中进程 / 官服 / Steam / WeGame / Epic）、macOS（App Store 容器与 `Library/Client`）与 Linux 日志路径，内置 v3.4+ `Client.log` XOR 解密与旧版明文双模式兼容。
-- **国服「云鸣潮」一键提取**：内置独立浏览窗口，无需本地安装游戏本体，全平台登录后打开「工具 → 唤取记录」自动捕获链接。
-- **支持手动粘贴与拖拽导入**：粘贴移动端/PC 端唤取记录链接，或直接将 `Client.log` / JSON 备份文件拖入应用窗口。
+- **原生 Rust 引擎解析 v3.4+ 加密日志**：自动定位 Windows（原生注册表 API / 运行中进程 / 官服 / Steam / WeGame / Epic）、macOS（App Store 容器与 `Library/Client`）与 Linux 日志路径，内置 v3.4+ `Client.log` XOR 解密与旧版明文双模式兼容。
+- **国服「云鸣潮」安全一键提取**：独立系统 WebView 窗口登录国服云鸣潮，零远程 IPC 暴露，打开「工具 → 唤取记录」自动捕获链接并同步。
+- **手动粘贴与原生拖放导入**：粘贴移动端/PC 端唤取记录链接，或直接将 `Client.log` / JSON 备份文件拖入应用窗口。
+- **完整 5 语种多语言支持**：支持 **简体中文**、**繁體中文**、**English**、**日本語**、**한국어**，首次启动自动匹配操作系统语言；覆盖全部前端界面、后端进度与报错提示、全部 13 卡池官方译名、物品类别/常驻五星名称及 Excel 导出表头与备注。
 - **国服 & 国际服全 13 卡池覆盖**：完整支持角色活动、武器活动、常驻、新手、新手自选、感恩定向、新旅（角色/武器）、联动（角色/武器）、忆旅（角色/武器）共 13 种 `cardPoolType`。
 - **无唯一 ID 精准增量合并**：采用语言无关指纹 `(time, resourceId, qualityLevel, count)` + 锚点序列对齐 + SCS 兜底与多重数封顶，不会误删同十连内的重复三星武器，切换游戏语言或跨 180 天断档也能保留本地历史。
-- **完整统计与可视化**：80/50 抽保底进度条、5★ 软保底热度提示、限定角色 50/50 小保底不歪率（自动排除大保底分母）、平均出金/平均 UP 抽数、星声消耗、ECharts 星级与抽数分布图、可搜索筛选明细表。
+- **完整统计与可视化**：80/50 抽保底进度条、5★ 软保底热度提示、限定角色 50/50 小保底不歪率（自动排除大保底分母）、平均出金/平均 UP 抽数、星声消耗、ECharts 6 星级与抽数分布图、可搜索筛选明细表。
 - **多格式导出与互通**：
-  - **Excel (`.xlsx`)**：包含总览统计表、按卡池分 Sheet（含星级着色、保底内抽数、歪/大保底标注）以及 `rawData` 原始表。
-  - **原生 JSON 备份**（`wuwa-gacha-export-v1`）与 **WuWa Tracker JSON 双向互通**（自动处理 `UTC ↔ CST (UTC+8)` 时区换算）。
+  - **Excel (`.xlsx`)**：纯 Rust `rust_xlsxwriter` 生成，包含总览统计表、按卡池分 Sheet（含星级着色、保底内抽数、歪/大保底标注）以及 `rawData` 原始表。
+  - **原生 JSON 备份**（`wuwa-gacha-export-v1`，向下兼容 `kuro-gacha-export-v1`）与 **WuWa Tracker JSON 双向互通**（自动处理 `UTC ↔ CST (UTC+8)` 时区换算）。
+
+## 技术栈
+
+| 层级 | 技术选型 |
+| --- | --- |
+| 桌面壳与后端 | **Tauri v2** + **Rust 2024**（`wuwa-core` / `tokio` / `reqwest` rustls / `rust_xlsxwriter`） |
+| 前端界面 | **React 19.3** + **Tailwind CSS v4**（Oxide）+ **ECharts 6** + **lucide-react** |
+| 构建与工具链 | **pnpm 12** + **Vite 8**（Rolldown）+ **TypeScript 7 (`tsgo`)** + **Oxlint (`tsgolint`)** + **Oxfmt** + **Vitest 5** |
 
 ## 使用说明
 
@@ -29,28 +38,22 @@
 
 ```bash
 # 安装依赖
-npm install
+pnpm install
 
-# 开发模式
-npm run dev
+# 桌面端开发模式（热更新）
+pnpm tauri:dev
 
-# 类型检查与单元测试
-npm run typecheck
-npm test
+# 全量校验（TS7 类型检查 + Oxlint 类型感知检查 + Oxfmt + Vitest + Vite 8 构建 + Rust 核心单测）
+pnpm check:all
 
-# 构建渲染与主进程产物
-npm run build:app
-
-# 打包桌面端安装包
-npm run build:win
-npm run build:mac
-npm run build:linux
+# 构建桌面端安装包
+pnpm tauri:build
 ```
 
 ## 致谢
 
-- [hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export) — 同源多游戏抽卡导出工具设计参考
-- [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer) — 鸣潮 API 协议、13 卡池规则与序列合并算法参考
+- [hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export) — 同源抽卡导出工具设计参考
+- [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer) — 鸣潮 API 协议、卡池规则与序列合并算法参考
 - [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool) — 国服 v3.4+ 日志解码、云鸣潮提取与常驻五星 ID 参考
 - [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record) & [WuWa Tracker](https://wuwatracker.com) — 保底规则与 JSON 互通格式参考
 

@@ -1,0 +1,400 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { wuwaApi } from "@/bridge/tauri";
+import { EmptyState } from "@/components/EmptyState";
+import { FetchModal } from "@/components/FetchModal";
+import { OverviewCards } from "@/components/OverviewCards";
+import { PoolDetail } from "@/components/PoolDetail";
+import { PoolSelector } from "@/components/PoolSelector";
+import { TopBar } from "@/components/TopBar";
+import { getPoolConfig } from "@/data/pools";
+import { formatMessage, TRANSLATIONS } from "@/i18n";
+import { computeAccountStats } from "@/lib/stats";
+import type {
+  AccountData,
+  AccountSummary,
+  FetchProgressEvent,
+  FetchResult,
+  LocaleCode,
+  ThemeMode,
+} from "@/types/gacha";
+
+interface ToastItem {
+  id: number;
+  tone: "success" | "error" | "info";
+  text: string;
+}
+
+function errorToString(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  return String(err);
+}
+
+export default function App() {
+  const [locale, setLocale] = useState<LocaleCode>("zh-CN");
+  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
+  const [activeAccount, setActiveAccount] = useState<AccountData | null>(null);
+  const [selectedPoolId, setSelectedPoolId] = useState<string | null>(null);
+
+  const [fetchModalOpen, setFetchModalOpen] = useState(false);
+  const [fetchModalTab, setFetchModalTab] = useState<"log" | "cloud" | "manual">("log");
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<FetchProgressEvent | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastSeqRef = useRef(0);
+
+  const t = TRANSLATIONS[locale];
+
+  const overview = useMemo(
+    () => (activeAccount ? computeAccountStats(activeAccount) : null),
+    [activeAccount],
+  );
+
+  const activePoolId = useMemo(() => {
+    const ids = overview?.orderedPoolIds ?? [];
+    if (ids.length === 0) return null;
+    return selectedPoolId && ids.includes(selectedPoolId) ? selectedPoolId : (ids[0] ?? null);
+  }, [overview, selectedPoolId]);
+
+  // Keep document title & theme attribute synced
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = `${t.app.title} — ${t.app.subtitle}`;
+  }, [locale, t.app.subtitle, t.app.title]);
+
+  const pushToast = useCallback((tone: ToastItem["tone"], text: string) => {
+    const id = ++toastSeqRef.current;
+    setToasts((prev) => [...prev, { id, tone, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 5200);
+  }, []);
+
+  const refreshState = useCallback(async () => {
+    const state = await wuwaApi.getInitialState();
+    setLocale(state.config.locale);
+    setTheme(state.config.theme);
+    setAccounts(state.accounts);
+    setActiveAccount(state.activeAccount);
+  }, []);
+
+  const handleFetchResult = useCallback(
+    async (res: FetchResult) => {
+      setActiveAccount(res.account);
+      const state = await wuwaApi.getInitialState();
+      setAccounts(state.accounts);
+      setFetchModalOpen(false);
+
+      const currentT = TRANSLATIONS[state.config.locale];
+      const msg =
+        res.addedCount > 0
+          ? formatMessage(currentT.fetchModal.successAdded, {
+              added: res.addedCount,
+              total: res.totalCount,
+            })
+          : formatMessage(currentT.fetchModal.successNoNew, {
+              total: res.totalCount,
+            });
+      pushToast("success", msg);
+
+      if (res.hasGapPools.length > 0) {
+        pushToast(
+          "info",
+          formatMessage(currentT.fetchModal.gapWarning, {
+            pools: res.hasGapPools.join(", "),
+          }),
+        );
+      }
+    },
+    [pushToast],
+  );
+
+  const runWithBusy = useCallback(
+    async (task: () => Promise<FetchResult>) => {
+      setBusy(true);
+      setProgress(null);
+      try {
+        const res = await task();
+        await handleFetchResult(res);
+      } catch (err) {
+        const message = errorToString(err);
+        const lower = message.toLowerCase();
+        if (
+          !lower.includes("aborted") &&
+          !lower.includes("cancelled") &&
+          !message.includes("取消") &&
+          !message.includes("キャンセル") &&
+          !message.includes("취소")
+        ) {
+          pushToast("error", `${t.toast.errorPrefix}${message}`);
+        }
+      } finally {
+        setBusy(false);
+        setProgress(null);
+      }
+    },
+    [handleFetchResult, pushToast, t.toast.errorPrefix],
+  );
+
+  const handleDroppedFile = useCallback(
+    async (filePath: string) => {
+      if (!filePath) return;
+      if (filePath.toLowerCase().endsWith(".json")) {
+        try {
+          const res = await wuwaApi.importJsonPath(filePath);
+          await refreshState();
+          pushToast(
+            "success",
+            formatMessage(t.toast.imported, {
+              added: res.addedCount,
+              dup: res.duplicateCount,
+            }),
+          );
+        } catch (err) {
+          pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+        }
+        return;
+      }
+
+      setFetchModalOpen(true);
+      await runWithBusy(() => wuwaApi.fetchFromLog(filePath));
+    },
+    [pushToast, refreshState, runWithBusy, t.toast.errorPrefix, t.toast.imported],
+  );
+
+  // Initial load + Tauri events
+  useEffect(() => {
+    let disposed = false;
+    let unlistenProgress: (() => void) | undefined;
+    let unlistenDrop: (() => void) | undefined;
+
+    void wuwaApi
+      .getInitialState()
+      .then((state) => {
+        if (disposed) return;
+        setLocale(state.config.locale);
+        setTheme(state.config.theme);
+        setAccounts(state.accounts);
+        setActiveAccount(state.activeAccount);
+      })
+      .catch(() => {});
+
+    void wuwaApi
+      .onFetchProgress((ev) => {
+        if (!disposed) setProgress(ev);
+      })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlistenProgress = fn;
+      })
+      .catch(() => {});
+
+    void wuwaApi
+      .onNativeDragDrop({
+        onEnter: () => setIsDragging(true),
+        onLeave: () => setIsDragging(false),
+        onDrop: (paths) => {
+          const first = paths[0];
+          if (first) void handleDroppedFile(first);
+        },
+      })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlistenDrop = fn;
+      })
+      .catch(() => {});
+
+    return () => {
+      disposed = true;
+      unlistenProgress?.();
+      unlistenDrop?.();
+    };
+  }, [handleDroppedFile]);
+
+  const openFetchModal = (tab: "log" | "cloud" | "manual" = "log") => {
+    setFetchModalTab(tab);
+    setFetchModalOpen(true);
+  };
+
+  const handleSelectAccount = async (uid: string) => {
+    const acc = await wuwaApi.selectAccount(uid);
+    setActiveAccount(acc);
+  };
+
+  const handleDeleteAccount = async (uid: string) => {
+    const confirmed = window.confirm(formatMessage(t.app.confirmDelete, { uid }));
+    if (!confirmed) return;
+    const res = await wuwaApi.deleteAccount(uid);
+    setAccounts(res.accounts);
+    setActiveAccount(res.activeAccount);
+    pushToast("info", formatMessage(t.toast.deleted, { uid }));
+  };
+
+  const handleChangeLocale = async (nextLocale: LocaleCode) => {
+    setLocale(nextLocale);
+    await wuwaApi.updateSettings({ locale: nextLocale });
+  };
+
+  const handleToggleTheme = async () => {
+    const next: ThemeMode = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    await wuwaApi.updateSettings({ theme: next });
+  };
+
+  const handleExportExcel = async () => {
+    if (!activeAccount) return;
+    try {
+      const res = await wuwaApi.exportExcel(activeAccount.uid);
+      if (res) pushToast("success", formatMessage(t.toast.exported, { path: res.filePath }));
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleExportNativeJson = async () => {
+    if (!activeAccount) return;
+    try {
+      const res = await wuwaApi.exportNativeJson(activeAccount.uid);
+      if (res) pushToast("success", formatMessage(t.toast.exported, { path: res.filePath }));
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleExportWuwaTracker = async () => {
+    if (!activeAccount) return;
+    try {
+      const res = await wuwaApi.exportWuwaTrackerJson(activeAccount.uid);
+      if (res) pushToast("success", formatMessage(t.toast.exported, { path: res.filePath }));
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleImportJson = async () => {
+    try {
+      const res = await wuwaApi.importJsonFile();
+      if (!res) return;
+      await refreshState();
+      pushToast(
+        "success",
+        formatMessage(t.toast.imported, {
+          added: res.addedCount,
+          dup: res.duplicateCount,
+        }),
+      );
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const selectedPoolStats =
+    overview && activePoolId ? (overview.pools[activePoolId] ?? null) : null;
+
+  return (
+    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <TopBar
+        accounts={accounts}
+        activeUid={activeAccount?.uid ?? null}
+        locale={locale}
+        theme={theme}
+        t={t}
+        busy={busy}
+        onSelectAccount={(uid) => void handleSelectAccount(uid)}
+        onDeleteAccount={(uid) => void handleDeleteAccount(uid)}
+        onOpenFetch={() => openFetchModal("log")}
+        onQuickRefresh={() => {
+          if (!activeAccount) return;
+          setFetchModalOpen(true);
+          void runWithBusy(() => wuwaApi.fetchFromSavedUrl(activeAccount.uid));
+        }}
+        onExportExcel={() => void handleExportExcel()}
+        onExportNativeJson={() => void handleExportNativeJson()}
+        onExportWuwaTracker={() => void handleExportWuwaTracker()}
+        onImportJson={() => void handleImportJson()}
+        onOpenDataFolder={() => void wuwaApi.openDataFolder()}
+        onChangeLocale={(next) => void handleChangeLocale(next)}
+        onToggleTheme={() => void handleToggleTheme()}
+      />
+
+      <main className="mx-auto max-w-[1260px] space-y-5 px-6 py-6">
+        {!activeAccount || !overview || overview.totalPulls === 0 ? (
+          <EmptyState
+            t={t}
+            onOpenFetch={openFetchModal}
+            onImportJson={() => void handleImportJson()}
+          />
+        ) : (
+          <>
+            <OverviewCards overview={overview} t={t} updatedAt={activeAccount.updatedAt} />
+
+            <PoolSelector
+              overview={overview}
+              selectedPoolId={activePoolId}
+              locale={locale}
+              t={t}
+              onSelect={setSelectedPoolId}
+            />
+
+            {selectedPoolStats && activePoolId && (
+              <PoolDetail
+                key={activePoolId}
+                stats={selectedPoolStats}
+                poolConfig={getPoolConfig(activePoolId)}
+                locale={locale}
+                theme={theme}
+                t={t}
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      {fetchModalOpen && (
+        <FetchModal
+          initialTab={fetchModalTab}
+          t={t}
+          busy={busy}
+          progress={progress}
+          onClose={() => setFetchModalOpen(false)}
+          onFetchLog={(logPath) => void runWithBusy(() => wuwaApi.fetchFromLog(logPath))}
+          onFetchCloud={() => void runWithBusy(() => wuwaApi.fetchFromCloud())}
+          onFetchUrl={(rawUrl) => void runWithBusy(() => wuwaApi.fetchFromUrl(rawUrl))}
+          onCancelFetch={() => void wuwaApi.cancelFetch()}
+        />
+      )}
+
+      {isDragging && (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-teal-950/40 backdrop-blur-xs">
+          <div className="rounded-2xl border-2 border-dashed border-teal-400 bg-[var(--surface-card)] px-8 py-6 text-sm font-bold text-[var(--text-primary)] shadow-2xl">
+            {t.empty.dropZone}
+          </div>
+        </div>
+      )}
+
+      {toasts.length > 0 && (
+        <div className="fixed bottom-5 right-5 z-50 flex max-w-md flex-col gap-2">
+          {toasts.map((item) => (
+            <div
+              key={item.id}
+              className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg ${
+                item.tone === "success"
+                  ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
+                  : item.tone === "error"
+                    ? "border-rose-500/40 bg-rose-950/90 text-rose-100"
+                    : "border-slate-500/40 bg-slate-900/95 text-slate-100"
+              }`}
+            >
+              {item.text}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

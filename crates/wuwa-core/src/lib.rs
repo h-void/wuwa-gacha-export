@@ -1,0 +1,355 @@
+pub mod config;
+pub mod excel_export;
+pub mod fetcher;
+pub mod i18n;
+pub mod json_export;
+pub mod log_decoder;
+pub mod log_locator;
+pub mod merge;
+pub mod stats;
+pub mod storage;
+pub mod types;
+pub mod wuwa_tracker;
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use tempfile::TempDir;
+
+    use crate::config::{find_pool_config, wuwa_pools};
+    use crate::excel_export::create_excel_buffer;
+    use crate::i18n::{
+        localize_known_item_name, localize_resource_type, parse_locale_tag,
+    };
+    use crate::json_export::{
+        LEGACY_SCHEMA_V1, NATIVE_SCHEMA_V1, create_native_backup_bundle,
+        create_wuwa_tracker_export_json, import_json_string_into_storage,
+    };
+    use crate::log_decoder::{
+        decode_client_log_xor, encode_client_log_xor_for_test, extract_convene_url_from_log_buffer,
+        parse_convene_url,
+    };
+    use crate::merge::{
+        merge_backup_records, merge_incremental_records, synthetic_resource_id_for_name,
+    };
+    use crate::stats::{compute_account_stats, compute_pool_stats};
+    use crate::storage::LocalStorage;
+    use crate::types::{
+        AccountData, FiftyFiftyOutcome, GachaRecord, ImportFormat, LocaleCode, ServerRegion,
+    };
+    use crate::wuwa_tracker::{
+        WuwaTrackerExport, WuwaTrackerPull, parse_wuwa_tracker_json, server_cst_to_utc_iso,
+        utc_iso_to_server_cst,
+    };
+
+    const SAMPLE_CN_URL: &str = "https://aki-gm-resources.aki-game.com/aki/gacha/index.html#/record?svr_id=76402e5b20be2c39f095a152090afddc&player_id=106485288&lang=zh-Hans&gacha_id=100020&gacha_type=1&svr_area=cn&record_id=d005be7f62c13f7aa7728b1234567890&resources_id=6b7f3668e503425f92f6482b12345678";
+    const SAMPLE_GLOBAL_URL: &str = "https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?svr_id=591d6af3a3090d8ea00d8f86cf6d7501&player_id=501234567&lang=en&gacha_id=100020&gacha_type=1&svr_area=global&record_id=abcdef0123456789abcdef0123456789&resources_id=99887766554433221100aabbccddeeff";
+
+    fn rec(
+        time: &str,
+        resource_id: i64,
+        quality_level: u8,
+        name: &str,
+        pool: &str,
+    ) -> GachaRecord {
+        GachaRecord {
+            card_pool_type: pool.to_string(),
+            resource_id,
+            quality_level,
+            resource_type: if resource_id < 100_000 {
+                "角色".to_string()
+            } else {
+                "武器".to_string()
+            },
+            name: name.to_string(),
+            count: 1,
+            time: time.to_string(),
+        }
+    }
+
+    #[test]
+    fn decodes_v34_xor_client_log_with_and_without_bom() {
+        let log_line = format!(
+            "[2026.05.21-10.39.03:123][0]LogWebView: OpenWebView sdkJson={{\"url\":\"{}\"}}",
+            SAMPLE_CN_URL.replace('&', "\\u0026")
+        );
+
+        let with_bom = encode_client_log_xor_for_test(&log_line, true);
+        assert_eq!(decode_client_log_xor(&with_bom), log_line);
+        assert_eq!(
+            extract_convene_url_from_log_buffer(&with_bom).as_deref(),
+            Some(SAMPLE_CN_URL)
+        );
+
+        let without_bom = encode_client_log_xor_for_test(&log_line, false);
+        assert_eq!(decode_client_log_xor(&without_bom), log_line);
+        assert_eq!(
+            extract_convene_url_from_log_buffer(&without_bom).as_deref(),
+            Some(SAMPLE_CN_URL)
+        );
+    }
+
+    #[test]
+    fn picks_newest_openwebview_url_and_parses_cn_and_global() {
+        let older = SAMPLE_CN_URL.replace("106485288", "100000001");
+        let combined = format!(
+            "[2026.05.20-08.00.00:000] OpenWebView sdkJson={{\"url\":\"{older}\"}}\n\
+             [2026.05.21-12.00.00:000] OpenWebView sdkJson={{\"url\":\"{SAMPLE_CN_URL}\"}}"
+        );
+        let extracted = extract_convene_url_from_log_buffer(combined.as_bytes()).unwrap();
+        assert_eq!(extracted, SAMPLE_CN_URL);
+
+        let cn_cred = parse_convene_url(SAMPLE_CN_URL, LocaleCode::ZhCn).unwrap();
+        assert_eq!(cn_cred.player_id, "106485288");
+        assert_eq!(cn_cred.server_region, ServerRegion::Cn);
+
+        let global_cred = parse_convene_url(SAMPLE_GLOBAL_URL, LocaleCode::EnUs).unwrap();
+        assert_eq!(global_cred.player_id, "501234567");
+        assert_eq!(global_cred.server_region, ServerRegion::Global);
+        assert_eq!(global_cred.language_code, "en");
+    }
+
+    #[test]
+    fn cloud_wuwa_hash_params_override_outer_query() {
+        let cloud_url = "https://aki-gm-resources.aki-game.com/aki/gacha/index.html?lang=en&player_id=999#/record?svr_id=srv1&player_id=106485288&lang=zh-Hans&record_id=rec1&resources_id=res1";
+        let cred = parse_convene_url(cloud_url, LocaleCode::ZhCn).unwrap();
+        assert_eq!(cred.player_id, "106485288");
+        assert_eq!(cred.language_code, "zh-Hans");
+        assert_eq!(cred.server_region, ServerRegion::Cn);
+    }
+
+    #[test]
+    fn incremental_merge_preserves_duplicate_3_star_weapons_in_same_10_pull() {
+        let existing = vec![
+            rec("2026-05-20 12:00:00", 21010013, 3, "远行者长刃", "1"),
+            rec("2026-05-20 12:00:00", 21010013, 3, "远行者长刃", "1"),
+            rec("2026-05-20 12:00:00", 21020013, 3, "源能迅刀", "1"),
+        ];
+        let fresh = vec![
+            rec("2026-05-21 15:00:00", 1211, 5, "达妮娅", "1"),
+            rec("2026-05-20 12:00:00", 21010013, 3, "远行者长刃", "1"),
+            rec("2026-05-20 12:00:00", 21010013, 3, "远行者长刃", "1"),
+            rec("2026-05-20 12:00:00", 21020013, 3, "源能迅刀", "1"),
+        ];
+
+        let res = merge_incremental_records(&fresh, &existing);
+        assert_eq!(res.added_count, 1);
+        assert!(!res.has_gap);
+        assert_eq!(res.merged.len(), 4);
+    }
+
+    #[test]
+    fn incremental_merge_is_language_agnostic_and_detects_180_day_gap() {
+        let existing_zh = vec![
+            rec("2025-10-01 10:00:00", 1503, 5, "维里奈", "1"),
+            rec("2025-10-01 10:00:00", 21010013, 3, "远行者长刃", "1"),
+        ];
+        let fresh_en = vec![
+            rec("2025-10-02 10:00:00", 1211, 5, "Denia", "1"),
+            rec("2025-10-01 10:00:00", 1503, 5, "Verina", "1"),
+            rec("2025-10-01 10:00:00", 21010013, 3, "Broadblade of Voyager", "1"),
+        ];
+        let aligned = merge_incremental_records(&fresh_en, &existing_zh);
+        assert_eq!(aligned.added_count, 1);
+        assert!(!aligned.has_gap);
+        assert_eq!(aligned.merged.len(), 3);
+
+        let far_newer = vec![rec("2026-06-01 10:00:00", 1211, 5, "达妮娅", "1")];
+        let gapped = merge_incremental_records(&far_newer, &existing_zh);
+        assert!(gapped.has_gap);
+        assert_eq!(gapped.merged.len(), 3);
+    }
+
+    #[test]
+    fn backup_merge_heals_synthetic_ids() {
+        let syn_id = synthetic_resource_id_for_name("Verina");
+        assert!(syn_id < 0);
+        let local = vec![rec("2026-05-01 10:00:00", syn_id, 5, "Verina", "1")];
+        let incoming = vec![rec("2026-05-01 10:00:00", 1503, 5, "Verina", "1")];
+        let res = merge_backup_records(&local, &incoming);
+        assert_eq!(res.merged.len(), 1);
+        assert_eq!(res.merged[0].resource_id, 1503);
+    }
+
+    #[test]
+    fn stats_excludes_guaranteed_from_50_50_denominator_and_resets_4_star_pity_on_5_star() {
+        let pool1 = find_pool_config("1").unwrap();
+        // Chronological: 3* -> 5* Verina (lost) -> 3* -> 5* Limited (guaranteed) -> 5* Limited (won) -> 3*
+        let newest_first = vec![
+            rec("2026-05-06 10:00:00", 21010013, 3, "三星武器", "1"),
+            rec("2026-05-05 10:00:00", 1211, 5, "达妮娅", "1"),
+            rec("2026-05-04 10:00:00", 1211, 5, "达妮娅", "1"),
+            rec("2026-05-03 10:00:00", 21010013, 3, "三星武器", "1"),
+            rec("2026-05-02 10:00:00", 1503, 5, "维里奈", "1"),
+            rec("2026-05-01 10:00:00", 21010013, 3, "三星武器", "1"),
+        ];
+
+        let stats = compute_pool_stats(&newest_first, &pool1);
+        assert_eq!(stats.five_star_count, 3);
+        assert_eq!(stats.fifty_fifty_wins, 1);
+        assert_eq!(stats.fifty_fifty_losses, 1);
+        assert!((stats.fifty_fifty_win_rate.unwrap() - 0.5).abs() < 1e-9);
+        assert_eq!(stats.five_star_history[0].outcome, FiftyFiftyOutcome::Lost);
+        assert_eq!(
+            stats.five_star_history[1].outcome,
+            FiftyFiftyOutcome::Guaranteed
+        );
+        assert_eq!(stats.five_star_history[2].outcome, FiftyFiftyOutcome::Won);
+        assert_eq!(stats.pity5, 1);
+        assert_eq!(stats.pity4, 1);
+        assert!(!stats.is_next_guaranteed);
+    }
+
+    #[test]
+    fn wuwa_tracker_converts_utc_and_cst_bidirectionally() {
+        assert_eq!(
+            utc_iso_to_server_cst("2026-05-21T02:39:03.000Z", LocaleCode::EnUs).unwrap(),
+            "2026-05-21 10:39:03"
+        );
+        assert_eq!(
+            server_cst_to_utc_iso("2026-05-21 10:39:03", LocaleCode::EnUs).unwrap(),
+            "2026-05-21T02:39:03.000Z"
+        );
+
+        let wt = WuwaTrackerExport {
+            player_id: "501234567".to_string(),
+            pulls: vec![
+                WuwaTrackerPull {
+                    card_pool_type: 1,
+                    resource_id: Some(1503),
+                    quality_level: 5,
+                    name: "Verina".to_string(),
+                    time: "2026-05-20T02:39:03.000Z".to_string(),
+                    resource_type: Some("Resonators".to_string()),
+                    count: Some(1),
+                },
+                WuwaTrackerPull {
+                    card_pool_type: 1,
+                    resource_id: None,
+                    quality_level: 5,
+                    name: "Verina".to_string(),
+                    time: "2026-05-21T02:39:03.000Z".to_string(),
+                    resource_type: None,
+                    count: None,
+                },
+            ],
+        };
+        let acc = parse_wuwa_tracker_json(&wt, LocaleCode::EnUs).unwrap();
+        assert_eq!(acc.server_region, ServerRegion::Global);
+        let pool1 = &acc.pools["1"];
+        assert_eq!(pool1.len(), 2);
+        // Backfilled resourceId from same-file name map & reversed to newest-first
+        assert_eq!(pool1[0].time, "2026-05-21 10:39:03");
+        assert_eq!(pool1[0].resource_id, 1503);
+    }
+
+    #[test]
+    fn storage_json_backup_and_5_locale_excel_export_work_end_to_end() {
+        assert_eq!(wuwa_pools().len(), 13);
+
+        let tmp1 = TempDir::new().unwrap();
+        let storage1 = LocalStorage::new(tmp1.path());
+        let mut pools = BTreeMap::new();
+        pools.insert(
+            "1".to_string(),
+            vec![
+                rec("2026-05-21 10:39:03", 1211, 5, "达妮娅", "1"),
+                rec("2026-05-20 10:39:03", 1503, 5, "维里奈", "1"),
+            ],
+        );
+        pools.insert(
+            "2".to_string(),
+            vec![rec("2026-05-22 10:39:03", 21010095, 5, "限定专武", "2")],
+        );
+        let sample = AccountData {
+            schema_version: 1,
+            game_id: "wuwa".to_string(),
+            uid: "106485288".to_string(),
+            server_region: ServerRegion::Cn,
+            lang: "zh-Hans".to_string(),
+            updated_at: "2026-06-01T10:00:00.000Z".to_string(),
+            pools,
+        };
+
+        storage1.save_account(&sample).unwrap();
+        let listed = storage1.list_accounts().unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].total_pulls, 3);
+
+        // Native bundle export & import
+        let bundle = create_native_backup_bundle(vec![sample.clone()], "2.0.0");
+        assert_eq!(bundle.schema, NATIVE_SCHEMA_V1);
+        let bundle_json = serde_json::to_string(&bundle).unwrap();
+
+        let tmp2 = TempDir::new().unwrap();
+        let storage2 = LocalStorage::new(tmp2.path());
+        let imported =
+            import_json_string_into_storage(&bundle_json, &storage2, LocaleCode::ZhCn).unwrap();
+        assert_eq!(imported.format, ImportFormat::Native);
+        assert_eq!(imported.added_count, 3);
+
+        // Legacy kuro-gacha-export-v1 schema remains compatible
+        let mut legacy_bundle = bundle.clone();
+        legacy_bundle.schema = LEGACY_SCHEMA_V1.to_string();
+        let legacy_json = serde_json::to_string(&legacy_bundle).unwrap();
+        let tmp3 = TempDir::new().unwrap();
+        let storage3 = LocalStorage::new(tmp3.path());
+        let imported_legacy =
+            import_json_string_into_storage(&legacy_json, &storage3, LocaleCode::JaJp).unwrap();
+        assert_eq!(imported_legacy.format, ImportFormat::Native);
+        assert_eq!(imported_legacy.added_count, 3);
+
+        // WuWa Tracker round-trip
+        let wt_json = create_wuwa_tracker_export_json(&sample, LocaleCode::EnUs).unwrap();
+        let tmp4 = TempDir::new().unwrap();
+        let storage4 = LocalStorage::new(tmp4.path());
+        let imported_wt =
+            import_json_string_into_storage(&wt_json, &storage4, LocaleCode::KoKr).unwrap();
+        assert_eq!(imported_wt.format, ImportFormat::WuwaTracker);
+        assert_eq!(imported_wt.added_count, 3);
+
+        // Delete backs up account
+        storage1.delete_account("106485288").unwrap();
+        assert!(storage1.list_accounts().unwrap().is_empty());
+        let backups: Vec<_> = std::fs::read_dir(tmp1.path().join("backups/wuwa"))
+            .unwrap()
+            .flatten()
+            .collect();
+        assert!(!backups.is_empty());
+
+        // Account stats & 5-language Excel generation (valid ZIP PK header)
+        let overview = compute_account_stats(&sample);
+        assert_eq!(overview.total_pulls, 3);
+        for locale in [
+            LocaleCode::ZhCn,
+            LocaleCode::ZhTw,
+            LocaleCode::EnUs,
+            LocaleCode::JaJp,
+            LocaleCode::KoKr,
+        ] {
+            let xlsx = create_excel_buffer(&sample, locale).unwrap();
+            assert!(xlsx.len() > 1000);
+            assert_eq!(&xlsx[0..2], b"PK");
+        }
+    }
+
+    #[test]
+    fn i18n_locale_detection_and_item_localization_cover_all_5_languages() {
+        assert_eq!(parse_locale_tag("zh-CN"), LocaleCode::ZhCn);
+        assert_eq!(parse_locale_tag("zh-Hans-CN"), LocaleCode::ZhCn);
+        assert_eq!(parse_locale_tag("zh-TW"), LocaleCode::ZhTw);
+        assert_eq!(parse_locale_tag("zh_HK"), LocaleCode::ZhTw);
+        assert_eq!(parse_locale_tag("ja-JP"), LocaleCode::JaJp);
+        assert_eq!(parse_locale_tag("ko_KR"), LocaleCode::KoKr);
+        assert_eq!(parse_locale_tag("fr-FR"), LocaleCode::EnUs);
+
+        assert_eq!(localize_resource_type(1503, "角色", LocaleCode::JaJp), "共鳴者");
+        assert_eq!(localize_resource_type(1503, "Resonators", LocaleCode::KoKr), "공명자");
+        assert_eq!(localize_resource_type(21010013, "武器", LocaleCode::EnUs), "Weapon");
+        assert_eq!(localize_known_item_name(1503, "维里奈", LocaleCode::JaJp), "ヴェリーナ");
+        assert_eq!(localize_known_item_name(1503, "维里奈", LocaleCode::KoKr), "벨리나");
+        assert_eq!(localize_known_item_name(1503, "维里奈", LocaleCode::EnUs), "Verina");
+        assert_eq!(localize_known_item_name(99999, "NewChar", LocaleCode::JaJp), "NewChar");
+    }
+}
