@@ -1,0 +1,52 @@
+{
+  "name": "kuro-gacha-export",
+  "version": "1.0.0",
+  "description": "Kuro Games gacha history exporter & analyzer (Wuthering Waves CN/Global, extensible multi-game HTTP architecture).",
+  "author": "h-void <118628214+h-void@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/h-void/kuro-gacha-export",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/h-void/kuro-gacha-export.git"
+  },
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build:app": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && vue-tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:win": "npm run build:app && electron-builder --win --x64 --publish never",
+    "build:mac": "npm run build:app && electron-builder --mac --x64 --arm64 --publish never",
+    "build:linux": "npm run build:app && electron-builder --linux --x64 --publish never",
+    "build:dir": "npm run build:app && electron-builder --dir --publish never"
+  },
+  "dependencies": {
+    "echarts": "^6.1.0",
+    "exceljs": "^4.4.0",
+    "lucide-vue-next": "^1.0.0",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1",
+    "vue-tsc": "^3.3.14"
+  },
+  "keywords": [
+    "kuro-games",
+    "wuthering-waves",
+    "wuwa",
+    "gacha",
+    "convene",
+    "exporter",
+    "electron",
+    "vue3",
+    "vite"
+  ]
+}
