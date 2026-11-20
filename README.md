@@ -1,10 +1,8 @@
-# 库洛抽卡记录导出工具 (Kuro Gacha Export)
+# 鸣潮抽卡记录导出工具 (WuWa Gacha Export)
 
 中文 | [English](./docs/README_EN.md)
 
-一款开源、纯本地存储的库洛游戏抽卡（唤取）记录导出与统计桌面工具，支持 **Windows**、**macOS** 与 **Linux**。
-
-当前已完整支持 **《鸣潮》（Wuthering Waves，国服 & 国际服）**，底层采用插件化多游戏 HTTP 适配器架构（`src/games/registry.ts`），未来库洛上线提供官方 HTTP 抽卡记录接口的新游（如《代号：NAMI》等）时可直接扩展接入。
+一款开源、纯本地存储的《鸣潮》（Wuthering Waves，国服 & 国际服）唤取（抽卡）记录导出与统计桌面工具，支持 **Windows**、**macOS** 与 **Linux**。
 
 ## 核心特性
 
@@ -16,11 +14,11 @@
 - **完整统计与可视化**：80/50 抽保底进度条、5★ 软保底热度提示、限定角色 50/50 小保底不歪率（自动排除大保底分母）、平均出金/平均 UP 抽数、星声消耗、ECharts 星级与抽数分布图、可搜索筛选明细表。
 - **多格式导出与互通**：
   - **Excel (`.xlsx`)**：包含总览统计表、按卡池分 Sheet（含星级着色、保底内抽数、歪/大保底标注）以及 `rawData` 原始表。
-  - **原生 JSON 备份**（`kuro-gacha-export-v1`）与 **WuWa Tracker JSON 双向互通**（自动处理 `UTC ↔ CST (UTC+8)` 时区换算）。
+  - **原生 JSON 备份**（`wuwa-gacha-export-v1`）与 **WuWa Tracker JSON 双向互通**（自动处理 `UTC ↔ CST (UTC+8)` 时区换算）。
 
 ## 使用说明
 
-1. 从 [GitHub Releases](https://github.com/h-void/kuro-gacha-export/releases) 下载对应系统安装包并启动。
+1. 从 [GitHub Releases](https://github.com/h-void/wuwa-gacha-export/releases) 下载对应系统安装包并启动。
 2. 点击顶部 **「获取记录」**，任选以下方式之一：
    - **本地日志（推荐）**：先在游戏中打开「唤取 → 唤取记录」，回到工具点击「开始拉取」。
    - **云鸣潮（国服免安装）**：点击「打开云鸣潮登录窗口」，登录后点击「工具 → 唤取记录」，工具将自动捕获链接并同步。

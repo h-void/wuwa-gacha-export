@@ -62,7 +62,7 @@ export async function createExcelBuffer(
   const t = TRANSLATIONS[locale]
   const poolConfigById = new Map(gameConfig.pools.map((p) => [p.id, p]))
   const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'Kuro Gacha Export'
+  workbook.creator = 'WuWa Gacha Export'
   workbook.created = new Date()
 
   const usedNames = new Set<string>()

@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-import type { KuroGachaBridge } from '@shared/types'
+import type { WuwaGachaBridge } from '@shared/types'
 
 declare global {
   interface Window {
-    kuroGacha: KuroGachaBridge
+    wuwaGacha: WuwaGachaBridge
   }
 }
 

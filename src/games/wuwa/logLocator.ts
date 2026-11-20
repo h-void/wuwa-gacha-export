@@ -218,7 +218,7 @@ export async function readLogBufferSafely(logPath: string): Promise<Uint8Array> 
     // Fallback for Windows file-sharing locks: copy to temp file and read
     const tmpFile = path.join(
       os.tmpdir(),
-      `kuro-gacha-log-${Date.now()}-${Math.random().toString(16).slice(2)}.log`
+      `wuwa-gacha-log-${Date.now()}-${Math.random().toString(16).slice(2)}.log`
     )
     try {
       await fs.copyFile(logPath, tmpFile)

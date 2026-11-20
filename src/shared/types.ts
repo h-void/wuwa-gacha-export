@@ -184,13 +184,13 @@ export interface AppConfig {
 }
 
 export interface NativeBackupBundle {
-  schema: 'kuro-gacha-export-v1'
+  schema: 'wuwa-gacha-export-v1' | 'kuro-gacha-export-v1'
   exportedAt: string
   appVersion: string
   accounts: AccountData[]
 }
 
-export interface KuroGachaBridge {
+export interface WuwaGachaBridge {
   getInitialState(): Promise<{
     config: AppConfig
     games: GameConfig[]

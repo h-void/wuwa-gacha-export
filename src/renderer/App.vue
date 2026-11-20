@@ -86,7 +86,7 @@ function syncSelectedPool(): void {
 }
 
 async function refreshState(): Promise<void> {
-  const state = await window.kuroGacha.getInitialState()
+  const state = await window.wuwaGacha.getInitialState()
   games.value = state.games
   currentGame.value = state.config.currentGame
   locale.value = state.config.locale
@@ -103,7 +103,7 @@ function openFetchModal(tab: 'log' | 'cloud' | 'manual' = 'log'): void {
 
 async function handleFetchResult(res: FetchResult): Promise<void> {
   activeAccount.value = res.account
-  const state = await window.kuroGacha.getInitialState()
+  const state = await window.wuwaGacha.getInitialState()
   accounts.value = state.accounts
   syncSelectedPool()
   fetchModalOpen.value = false
@@ -147,31 +147,31 @@ async function runWithBusy(task: () => Promise<FetchResult>): Promise<void> {
 }
 
 function handleFetchLog(logPath?: string): void {
-  runWithBusy(() => window.kuroGacha.fetchFromLog(currentGame.value, logPath))
+  runWithBusy(() => window.wuwaGacha.fetchFromLog(currentGame.value, logPath))
 }
 
 function handleFetchCloud(): void {
-  runWithBusy(() => window.kuroGacha.fetchFromCloud(currentGame.value))
+  runWithBusy(() => window.wuwaGacha.fetchFromCloud(currentGame.value))
 }
 
 function handleFetchUrl(rawUrl: string): void {
-  runWithBusy(() => window.kuroGacha.fetchFromUrl(currentGame.value, rawUrl))
+  runWithBusy(() => window.wuwaGacha.fetchFromUrl(currentGame.value, rawUrl))
 }
 
 async function handleQuickRefresh(): Promise<void> {
   if (!activeAccount.value) return
   fetchModalOpen.value = true
   await runWithBusy(() =>
-    window.kuroGacha.fetchFromSavedUrl(currentGame.value, activeAccount.value!.uid)
+    window.wuwaGacha.fetchFromSavedUrl(currentGame.value, activeAccount.value!.uid)
   )
 }
 
 async function handleCancelFetch(): Promise<void> {
-  await window.kuroGacha.cancelFetch()
+  await window.wuwaGacha.cancelFetch()
 }
 
 async function handleSelectAccount(uid: string): Promise<void> {
-  activeAccount.value = await window.kuroGacha.selectAccount(currentGame.value, uid)
+  activeAccount.value = await window.wuwaGacha.selectAccount(currentGame.value, uid)
   syncSelectedPool()
 }
 
@@ -180,7 +180,7 @@ async function handleDeleteAccount(uid: string): Promise<void> {
     formatMessage(t.value.app.confirmDelete, { uid })
   )
   if (!confirmed) return
-  const res = await window.kuroGacha.deleteAccount(currentGame.value, uid)
+  const res = await window.wuwaGacha.deleteAccount(currentGame.value, uid)
   accounts.value = res.accounts
   activeAccount.value = res.activeAccount
   syncSelectedPool()
@@ -189,25 +189,25 @@ async function handleDeleteAccount(uid: string): Promise<void> {
 
 async function handleChangeGame(gameId: GameId): Promise<void> {
   if (gameId === currentGame.value) return
-  await window.kuroGacha.updateSettings({ currentGame: gameId })
+  await window.wuwaGacha.updateSettings({ currentGame: gameId })
   await refreshState()
 }
 
 async function handleChangeLocale(nextLocale: LocaleCode): Promise<void> {
   locale.value = nextLocale
-  await window.kuroGacha.updateSettings({ locale: nextLocale })
+  await window.wuwaGacha.updateSettings({ locale: nextLocale })
 }
 
 async function handleToggleTheme(): Promise<void> {
   const next: ThemeMode = theme.value === 'light' ? 'dark' : 'light'
   applyTheme(next)
-  await window.kuroGacha.updateSettings({ theme: next })
+  await window.wuwaGacha.updateSettings({ theme: next })
 }
 
 async function handleExportExcel(): Promise<void> {
   if (!activeAccount.value) return
   try {
-    const res = await window.kuroGacha.exportExcel(currentGame.value, activeAccount.value.uid)
+    const res = await window.wuwaGacha.exportExcel(currentGame.value, activeAccount.value.uid)
     if (res) pushToast('success', formatMessage(t.value.toast.exported, { path: res.filePath }))
   } catch (err) {
     pushToast('error', `${t.value.toast.errorPrefix}${err instanceof Error ? err.message : String(err)}`)
@@ -217,7 +217,7 @@ async function handleExportExcel(): Promise<void> {
 async function handleExportNativeJson(): Promise<void> {
   if (!activeAccount.value) return
   try {
-    const res = await window.kuroGacha.exportNativeJson(
+    const res = await window.wuwaGacha.exportNativeJson(
       currentGame.value,
       activeAccount.value.uid
     )
@@ -230,7 +230,7 @@ async function handleExportNativeJson(): Promise<void> {
 async function handleExportWuwaTracker(): Promise<void> {
   if (!activeAccount.value) return
   try {
-    const res = await window.kuroGacha.exportWuwaTrackerJson(
+    const res = await window.wuwaGacha.exportWuwaTrackerJson(
       currentGame.value,
       activeAccount.value.uid
     )
@@ -242,7 +242,7 @@ async function handleExportWuwaTracker(): Promise<void> {
 
 async function handleImportJson(): Promise<void> {
   try {
-    const res = await window.kuroGacha.importJsonFile(currentGame.value)
+    const res = await window.wuwaGacha.importJsonFile(currentGame.value)
     if (!res) return
     await refreshState()
     pushToast(
@@ -258,7 +258,7 @@ async function handleImportJson(): Promise<void> {
 }
 
 async function handleOpenDataFolder(): Promise<void> {
-  await window.kuroGacha.openDataFolder()
+  await window.wuwaGacha.openDataFolder()
 }
 
 function handleDragEnter(ev: DragEvent): void {
@@ -284,12 +284,12 @@ async function handleDrop(ev: DragEvent): Promise<void> {
 
   const file = ev.dataTransfer?.files?.[0]
   if (!file) return
-  const filePath = window.kuroGacha.getPathForFile?.(file)
+  const filePath = window.wuwaGacha.getPathForFile?.(file)
   if (!filePath) return
 
   if (filePath.toLowerCase().endsWith('.json')) {
     try {
-      const res = await window.kuroGacha.importJsonPath(currentGame.value, filePath)
+      const res = await window.wuwaGacha.importJsonPath(currentGame.value, filePath)
       await refreshState()
       pushToast(
         'success',
@@ -305,11 +305,11 @@ async function handleDrop(ev: DragEvent): Promise<void> {
   }
 
   fetchModalOpen.value = true
-  await runWithBusy(() => window.kuroGacha.fetchFromLog(currentGame.value, filePath))
+  await runWithBusy(() => window.wuwaGacha.fetchFromLog(currentGame.value, filePath))
 }
 
 onMounted(async () => {
-  unsubscribeProgress = window.kuroGacha.onFetchProgress((ev) => {
+  unsubscribeProgress = window.wuwaGacha.onFetchProgress((ev) => {
     progress.value = ev
   })
   await refreshState()

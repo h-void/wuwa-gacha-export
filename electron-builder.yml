@@ -1,5 +1,5 @@
-appId: org.h-void.kuro-gacha-export
-productName: KuroGachaExport
+appId: org.h-void.wuwa-gacha-export
+productName: WuWaGachaExport
 directories:
   buildResources: build
   output: release

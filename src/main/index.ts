@@ -272,7 +272,7 @@ function registerIpcHandlers(): void {
     const res = await dialog.showSaveDialog(mainWindow!, {
       defaultPath: path.join(
         app.getPath('downloads'),
-        `kuro-gacha-${gameId}-${suffix}-${getFileTimestamp()}.json`
+        `wuwa-gacha-${suffix}-${getFileTimestamp()}.json`
       ),
       filters: [{ name: 'JSON Backup', extensions: ['json'] }]
     })
@@ -330,7 +330,7 @@ function createWindow(): void {
     minWidth: 880,
     minHeight: 620,
     show: false,
-    title: 'Kuro Gacha Export',
+    title: 'WuWa Gacha Export',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
@@ -357,7 +357,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
-  const dataDir = path.join(app.getPath('userData'), 'kuro-gacha-data')
+  const dataDir = path.join(app.getPath('userData'), 'wuwa-gacha-data')
   storage = new LocalStorage(dataDir)
   await storage.ensureInitialized()
   registerIpcHandlers()

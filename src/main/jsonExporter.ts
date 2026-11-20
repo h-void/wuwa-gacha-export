@@ -17,7 +17,7 @@ export function createNativeBackupBundle(
   appVersion: string
 ): NativeBackupBundle {
   return {
-    schema: 'kuro-gacha-export-v1',
+    schema: 'wuwa-gacha-export-v1',
     exportedAt: new Date().toISOString(),
     appVersion,
     accounts
@@ -27,7 +27,10 @@ export function createNativeBackupBundle(
 export function isNativeBackupBundle(raw: unknown): raw is NativeBackupBundle {
   if (!raw || typeof raw !== 'object') return false
   const obj = raw as Record<string, unknown>
-  return obj.schema === 'kuro-gacha-export-v1' && Array.isArray(obj.accounts)
+  return (
+    (obj.schema === 'wuwa-gacha-export-v1' || obj.schema === 'kuro-gacha-export-v1') &&
+    Array.isArray(obj.accounts)
+  )
 }
 
 export function isSingleAccountJson(raw: unknown): raw is AccountData {
@@ -47,7 +50,7 @@ export function createWuwaTrackerExportJson(account: AccountData): string {
 }
 
 /**
- * Parses and merges either a native `kuro-gacha-export-v1` backup JSON,
+ * Parses and merges either a native `wuwa-gacha-export-v1` backup JSON,
  * a single `gacha-list-<uid>.json` file, or a `wuwatracker.com` JSON export.
  */
 export async function importJsonStringIntoStorage(

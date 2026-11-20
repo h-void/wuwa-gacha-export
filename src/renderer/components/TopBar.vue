@@ -94,7 +94,7 @@ function activeAccountSummary(): AccountSummary | undefined {
         </div>
         <div class="brand-text">
           <h1 class="brand-title">{{ t.app.title }}</h1>
-          <div class="game-pills">
+          <div v-if="games.length > 1" class="game-pills">
             <button
               v-for="game in games"
               :key="game.id"

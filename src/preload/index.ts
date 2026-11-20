@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { FetchProgressEvent, GameId, KuroGachaBridge } from '@shared/types'
+import type { FetchProgressEvent, GameId, WuwaGachaBridge } from '@shared/types'
 
-const api: KuroGachaBridge & { getPathForFile: (file: File) => string } = {
+const api: WuwaGachaBridge & { getPathForFile: (file: File) => string } = {
   getInitialState: () => ipcRenderer.invoke('GET_INITIAL_STATE'),
   updateSettings: (patch) => ipcRenderer.invoke('UPDATE_SETTINGS', patch),
   selectAccount: (gameId: GameId, uid: string) =>
@@ -40,4 +40,4 @@ const api: KuroGachaBridge & { getPathForFile: (file: File) => string } = {
   getPathForFile: (file: File) => webUtils.getPathForFile(file)
 }
 
-contextBridge.exposeInMainWorld('kuroGacha', api)
+contextBridge.exposeInMainWorld('wuwaGacha', api)

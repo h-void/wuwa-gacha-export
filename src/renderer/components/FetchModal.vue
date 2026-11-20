@@ -33,7 +33,7 @@ const scanning = ref(false)
 async function scanLogs(): Promise<void> {
   scanning.value = true
   try {
-    detectedLogs.value = await window.kuroGacha.detectLogs(props.gameId)
+    detectedLogs.value = await window.wuwaGacha.detectLogs(props.gameId)
     if (detectedLogs.value.length > 0 && !selectedLogPath.value) {
       selectedLogPath.value = detectedLogs.value[0].path
     }
@@ -43,7 +43,7 @@ async function scanLogs(): Promise<void> {
 }
 
 async function browseLogFile(): Promise<void> {
-  const picked = await window.kuroGacha.pickLogFile(props.gameId)
+  const picked = await window.wuwaGacha.pickLogFile(props.gameId)
   if (picked) {
     selectedLogPath.value = picked
     await scanLogs()

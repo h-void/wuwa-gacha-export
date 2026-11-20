@@ -1,13 +1,13 @@
 {
-  "name": "kuro-gacha-export",
+  "name": "wuwa-gacha-export",
   "version": "1.0.0",
-  "description": "Kuro Games gacha history exporter & analyzer (Wuthering Waves CN/Global, extensible multi-game HTTP architecture).",
+  "description": "Wuthering Waves (鸣潮) gacha/convene history exporter & analyzer (CN & Global, v3.4+ log decryption, Cloud WuWa capture, Excel/JSON/WuWa Tracker).",
   "author": "h-void <118628214+h-void@users.noreply.github.com>",
   "license": "MIT",
-  "homepage": "https://github.com/h-void/kuro-gacha-export",
+  "homepage": "https://github.com/h-void/wuwa-gacha-export",
   "repository": {
     "type": "git",
-    "url": "https://github.com/h-void/kuro-gacha-export.git"
+    "url": "https://github.com/h-void/wuwa-gacha-export.git"
   },
   "main": "./out/main/index.js",
   "scripts": {

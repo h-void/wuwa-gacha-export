@@ -138,8 +138,8 @@ export interface TranslationBundle {
 export const TRANSLATIONS: Record<LocaleCode, TranslationBundle> = {
   'zh-CN': {
     app: {
-      title: '库洛抽卡记录导出',
-      subtitle: 'Kuro Gacha Export',
+      title: '鸣潮抽卡记录导出',
+      subtitle: 'WuWa Gacha Export',
       cnServer: '国服',
       globalServer: '国际服',
       noAccount: '暂无账号',
@@ -230,7 +230,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationBundle> = {
       expiredHint: '链接已失效，请重新在游戏内打开「唤取记录」页面后再试。'
     },
     empty: {
-      title: '开始管理你的库洛抽卡记录',
+      title: '开始管理你的鸣潮唤取记录',
       subtitle: '纯本地离线存储，原生适配鸣潮 v3.4+ 加密日志、国服/国际服全部 13 卡池与无 ID 精准去重合并。',
       cardLogTitle: '自动读取 Client.log',
       cardLogDesc: '自动识别国服/国际服/Steam/WeGame/macOS 目录并解密 v3.4+ 日志。',
@@ -272,8 +272,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationBundle> = {
   },
   'zh-TW': {
     app: {
-      title: '庫洛抽卡記錄匯出',
-      subtitle: 'Kuro Gacha Export',
+      title: '鳴潮抽卡記錄匯出',
+      subtitle: 'WuWa Gacha Export',
       cnServer: '國服',
       globalServer: '國際服',
       noAccount: '尚無帳號',
@@ -364,7 +364,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationBundle> = {
       expiredHint: '連結已失效，請重新在遊戲內開啟「喚取記錄」頁面後再試。'
     },
     empty: {
-      title: '開始管理你的庫洛抽卡記錄',
+      title: '開始管理你的鳴潮喚取記錄',
       subtitle: '純本機離線儲存，原生支援鳴潮 v3.4+ 加密日誌、國服/國際服全 13 卡池與無 ID 精準合併。',
       cardLogTitle: '自動讀取 Client.log',
       cardLogDesc: '自動識別國際服/國服/Steam/macOS 目錄並解密 v3.4+ 日誌。',
@@ -406,7 +406,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationBundle> = {
   },
   'en-US': {
     app: {
-      title: 'Kuro Gacha Export',
+      title: 'WuWa Gacha Export',
       subtitle: 'Wuthering Waves Convene Analyzer',
       cnServer: 'CN',
       globalServer: 'Global',
@@ -498,7 +498,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationBundle> = {
       expiredHint: 'Convene link expired. Re-open Convene History in-game and try again.'
     },
     empty: {
-      title: 'Track Your Kuro Games Convene History',
+      title: 'Track Your Wuthering Waves Convene History',
       subtitle: '100% local storage with v3.4+ Client.log XOR decryption, CN & Global 13-banner sync, and lossless ID-less merging.',
       cardLogTitle: 'Auto-Detect Client.log',
       cardLogDesc: 'Scans Global/CN/Steam/WeGame/macOS folders and decodes encrypted logs.',

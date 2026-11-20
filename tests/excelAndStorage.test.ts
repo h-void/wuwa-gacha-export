@@ -16,7 +16,7 @@ import type { AccountData } from '@shared/types'
 const tempDirs: string[] = []
 
 async function makeTempStorage(): Promise<LocalStorage> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kuro-gacha-test-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wuwa-gacha-test-'))
   tempDirs.push(dir)
   const storage = new LocalStorage(dir)
   await storage.ensureInitialized()
@@ -89,7 +89,9 @@ describe('Registry, LocalStorage, JSON backup, and Excel export', () => {
     expect(listed[0].totalPulls).toBe(3)
 
     // Export native bundle and import into a fresh storage
-    const nativeBundle = JSON.stringify(createNativeBackupBundle([SAMPLE_ACCOUNT], '1.0.0'))
+    const nativeObj = createNativeBackupBundle([SAMPLE_ACCOUNT], '1.0.0')
+    expect(nativeObj.schema).toBe('wuwa-gacha-export-v1')
+    const nativeBundle = JSON.stringify(nativeObj)
     const storage2 = await makeTempStorage()
     const importedNative = await importJsonStringIntoStorage(nativeBundle, storage2, 'wuwa')
     expect(importedNative.format).toBe('native')
@@ -99,6 +101,13 @@ describe('Registry, LocalStorage, JSON backup, and Excel export', () => {
     const importedAgain = await importJsonStringIntoStorage(nativeBundle, storage2, 'wuwa')
     expect(importedAgain.addedCount).toBe(0)
     expect(importedAgain.duplicateCount).toBe(3)
+
+    // Legacy kuro-gacha-export-v1 backup schema remains importable
+    const legacyBundle = JSON.stringify({ ...nativeObj, schema: 'kuro-gacha-export-v1' })
+    const storageLegacy = await makeTempStorage()
+    const importedLegacy = await importJsonStringIntoStorage(legacyBundle, storageLegacy, 'wuwa')
+    expect(importedLegacy.format).toBe('native')
+    expect(importedLegacy.addedCount).toBe(3)
 
     // Export WuWa Tracker JSON and import into a fresh storage
     const wtJson = createWuwaTrackerExportJson(SAMPLE_ACCOUNT)

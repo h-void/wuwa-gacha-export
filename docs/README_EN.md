@@ -1,10 +1,8 @@
-# Kuro Gacha Export
+# WuWa Gacha Export
 
 [中文](../README.md) | English
 
-An open-source, 100% local desktop exporter and analyzer for Kuro Games gacha history (HTTP-API titles), built with Electron, Vue 3, Vite, ECharts, and ExcelJS for **Windows**, **macOS**, and **Linux**.
-
-Currently ships with full support for **Wuthering Waves** (CN & Global servers) on top of a modular multi-game adapter registry (`src/games/registry.ts`) ready for future Kuro Games titles with HTTP gacha APIs.
+An open-source, 100% local desktop convene history exporter and analyzer for **Wuthering Waves** (CN & Global servers), built with Electron, Vue 3, Vite, ECharts, and ExcelJS for **Windows**, **macOS**, and **Linux**.
 
 ## Features
 
@@ -16,7 +14,11 @@ Currently ships with full support for **Wuthering Waves** (CN & Global servers) 
 - **Rich Local Analytics**: Live 5★/4★ pity meters, 50/50 win rate (excluding guaranteed hits from the denominator), average pulls per 5★ and per limited UP, Astrite spent, ECharts rarity & pity distribution charts, and searchable pull history.
 - **Multi-Format Export & Import**:
   - **Excel (`.xlsx`)**: Summary dashboard sheet, styled per-banner sheets, and lossless `rawData`.
-  - **Native JSON Backup** (`kuro-gacha-export-v1`) and **WuWa Tracker JSON** bidirectional import/export with automatic `UTC ↔ CST (UTC+8)` conversion.
+  - **Native JSON Backup** (`wuwa-gacha-export-v1`) and **WuWa Tracker JSON** bidirectional import/export with automatic `UTC ↔ CST (UTC+8)` conversion.
+
+## Download
+
+Download the latest installer for Windows, macOS, or Linux from [GitHub Releases](https://github.com/h-void/wuwa-gacha-export/releases).
 
 ## Development
 

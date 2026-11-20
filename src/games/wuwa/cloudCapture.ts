@@ -5,10 +5,10 @@ import { isValidConveneUrl, parseConveneUrl } from './logDecoder'
 const CLOUD_BANNER_SCRIPT = `
 (() => {
   if (window.location.origin !== 'https://mc.kurogames.com' || window !== window.top) return;
-  if (document.getElementById('kuro-gacha-cloud-banner')) return;
+  if (document.getElementById('wuwa-gacha-cloud-banner')) return;
 
   const banner = document.createElement('div');
-  banner.id = 'kuro-gacha-cloud-banner';
+  banner.id = 'wuwa-gacha-cloud-banner';
   banner.style.cssText = [
     'position:fixed', 'top:14px', 'left:50%', 'transform:translateX(-50%)',
     'z-index:2147483647', 'padding:10px 16px', 'border-radius:10px',
@@ -51,7 +51,7 @@ export function captureConveneUrlFromCloud(
       title: '云鸣潮 — 自动获取唤取记录链接',
       autoHideMenuBar: true,
       webPreferences: {
-        partition: 'persist:kuro-cloud-wuwa',
+        partition: 'persist:wuwa-cloud-session',
         contextIsolation: true,
         nodeIntegration: false
       }
