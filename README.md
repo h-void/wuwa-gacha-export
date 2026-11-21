@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./src/assets/app-icon.png" width="96" alt="WuWa Gacha Export" />
   <h1>鸣潮抽卡记录导出工具 (WuWa Gacha Export)</h1>
-  <p>纯本地、零封号风险的《鸣潮》国服 & 国际服唤取记录统计与导出桌面端（Windows / macOS / Linux）</p>
+  <p>纯本地的《鸣潮》国服 & 国际服唤取记录统计与导出桌面端（Windows / macOS / Linux）</p>
   <p><strong>简体中文</strong> | <a href="./docs/README_EN.md">English</a></p>
 </div>
 
@@ -57,4 +57,4 @@ pnpm tauri:build    # 打包桌面端安装包
 ## 致谢与声明
 
 - 协议、卡池规则与数据互通参考：[hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export)、[GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer)、[juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool)、[Kirara02/solaris-record](https://github.com/Kirara02/solaris-record)、[WuWa Tracker](https://wuwatracker.com)；运行时官方头像按需拉取自库街区官方 WIKI / `nanoka.cc` / `encore.moe` 并本地缓存。
-- 本项目为第三方开源工具，与 **库洛游戏（KURO GAMES）** 无关；仓库内不打包游戏美术素材，仅做只读本地解析与公开接口查询，零封号风险。Licensed under [MIT](./LICENSE)。
+- 本项目为第三方开源工具，与 **库洛游戏（KURO GAMES）** 无关；仓库内不打包游戏美术素材，Licensed under [MIT](./LICENSE)。

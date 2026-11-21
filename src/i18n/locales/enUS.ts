@@ -101,7 +101,7 @@ export const enUS: TranslationBundle = {
   empty: {
     title: "Track Your Wuthering Waves Convene History",
     subtitle:
-      "100% local Rust engine, zero ban risk. Supports v3.4+ XOR logs, CN Cloud WuWa, Global servers, and all 13 banner types.",
+      "Local Rust engine supporting v3.4+ XOR logs, CN Cloud WuWa, Global servers, and all 13 banner types.",
     cardLogTitle: "Read Local Game Log",
     cardLogDesc:
       "Auto-locate Client.log on Windows / macOS / Linux with native v3.4+ XOR decoding.",

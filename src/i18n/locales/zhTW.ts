@@ -99,8 +99,7 @@ export const zhTW: TranslationBundle = {
   },
   empty: {
     title: "開始記錄你的鳴潮喚取歷史",
-    subtitle:
-      "純本機 Rust 引擎解析與儲存，零封號風險，原生支援 v3.4+ 加密日誌、國服雲鳴潮與國際服全 13 卡池。",
+    subtitle: "純本機 Rust 引擎解析與儲存，原生支援 v3.4+ 加密日誌、國服雲鳴潮與國際服全 13 卡池。",
     cardLogTitle: "讀取本機遊戲日誌",
     cardLogDesc: "自動定位 PC / macOS 用戶端 Client.log 並解密 v3.4+ XOR 日誌。",
     cardCloudTitle: "雲鳴潮一鍵擷取",

@@ -99,8 +99,7 @@ export const zhCN: TranslationBundle = {
   },
   empty: {
     title: "开始记录你的鸣潮唤取历史",
-    subtitle:
-      "纯本地 Rust 引擎解析与存储，零封号风险，原生支持 v3.4+ 加密日志、国服云鸣潮与国际服全 13 卡池。",
+    subtitle: "纯本地 Rust 引擎解析与存储，原生支持 v3.4+ 加密日志、国服云鸣潮与国际服全 13 卡池。",
     cardLogTitle: "读取本地游戏日志",
     cardLogDesc: "自动定位 PC / macOS 客户端 Client.log 并解密 v3.4+ XOR 日志。",
     cardCloudTitle: "云鸣潮一键提取",

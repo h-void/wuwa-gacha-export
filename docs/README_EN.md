@@ -1,7 +1,7 @@
 <div align="center">
   <img src="../src/assets/app-icon.png" width="96" alt="WuWa Gacha Export" />
   <h1>WuWa Gacha Export</h1>
-  <p>Zero-ban-risk local desktop convene exporter & analyzer for Wuthering Waves (CN & Global · Windows / macOS / Linux)</p>
+  <p>Local desktop convene exporter & analyzer for Wuthering Waves (CN & Global · Windows / macOS / Linux)</p>
   <p><a href="../README.md">简体中文</a> | <strong>English</strong></p>
 </div>
 
@@ -56,4 +56,4 @@ pnpm tauri:build    # Build native installers
 ## Credits & Disclaimer
 
 - Informed by [hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export), [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer), [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool), [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record), and [WuWa Tracker](https://wuwatracker.com); official portraits are fetched on demand into local cache from KuroBBS Wiki / `nanoka.cc` / `encore.moe`.
-- Independent fan-made open-source tool, not affiliated with **KURO GAMES**. Zero game art is bundled in this repository; read-only log parsing only, zero ban risk. Licensed under [MIT](../LICENSE).
+- Independent fan-made open-source tool, not affiliated with **KURO GAMES**. Zero game art is bundled in this repository. Licensed under [MIT](../LICENSE).
