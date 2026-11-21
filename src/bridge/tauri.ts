@@ -83,6 +83,10 @@ export const wuwaApi = {
     return invoke<void>("open_data_folder");
   },
 
+  getItemIcons(resourceIds: number[]): Promise<Record<string, string>> {
+    return invoke<Record<string, string>>("get_item_icons", { resourceIds });
+  },
+
   onFetchProgress(cb: (event: FetchProgressEvent) => void): Promise<UnlistenFn> {
     return listen<FetchProgressEvent>("fetch-progress", (e) => {
       cb(e.payload);

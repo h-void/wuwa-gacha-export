@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod config;
 pub mod excel_export;
 pub mod fetcher;
@@ -345,5 +346,81 @@ mod tests {
         assert_eq!(localize_resource_type(1503, "角色", LocaleCode::JaJp), "共鳴者");
         assert_eq!(localize_resource_type(1503, "Resonators", LocaleCode::KoKr), "공명자");
         assert_eq!(localize_resource_type(21010013, "武器", LocaleCode::EnUs), "Weapon");
+    }
+
+    #[test]
+    fn icon_catalog_parses_encore_lists_validates_magic_bytes_and_caches_locally() {
+        use crate::catalog::{
+            IconCache, bytes_to_data_uri, detect_image_format, normalize_encore_resource_url,
+            parse_encore_character_list, parse_encore_weapon_list, resolve_encore_icon_url,
+        };
+
+        let chars_json = r#"{
+            "roleList": [
+                { "Id": 1503, "RoleHeadIcon": "https://api-v2.encore.moe/api/resource/Game/Aki/UI/Verina.webp" },
+                { "Id": 1404, "RoleHeadIcon": "/resource/Game/Aki/UI/Jiyan.png" }
+            ]
+        }"#;
+        let chars = parse_encore_character_list(chars_json);
+        assert_eq!(
+            chars.get(&1503).map(String::as_str),
+            Some("https://api-v2.encore.moe/api/resource/Game/Aki/UI/Verina.webp")
+        );
+        assert_eq!(
+            chars.get(&1404).map(String::as_str),
+            Some("https://api-v2.encore.moe/resource/Game/Aki/UI/Jiyan.png")
+        );
+
+        let weapons_json = r#"{
+            "weapons": [
+                { "Id": 21010015, "Icon": "https://api-v2.encore.moe/resource/Game/Aki/UI/Weapon.webp" }
+            ]
+        }"#;
+        let weapons = parse_encore_weapon_list(weapons_json);
+        assert_eq!(
+            weapons.get(&21010015).map(String::as_str),
+            Some("https://api-v2.encore.moe/resource/Game/Aki/UI/Weapon.webp")
+        );
+
+        assert_eq!(
+            resolve_encore_icon_url("resource/foo.png").as_deref(),
+            Some("https://api-v2.encore.moe/resource/foo.png")
+        );
+        assert_eq!(
+            normalize_encore_resource_url("https://api-v2.encore.moe/api/resource/Game/UI/a.webp")
+                .as_deref(),
+            Some("https://api-v2.encore.moe/resource/Game/UI/a.webp")
+        );
+        assert_eq!(
+            normalize_encore_resource_url("https://api-v2.encore.moe/resource/Game/UI/a.webp"),
+            None
+        );
+
+        // Magic-byte validation: accept PNG & WebP, reject HTML 404 SPA fallback
+        let fake_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR";
+        let fake_webp = b"RIFF\x24\x00\x00\x00WEBPVP8 ";
+        let html_404 = b"<!DOCTYPE html><html><body>404 Not Found</body></html>";
+
+        assert_eq!(detect_image_format(fake_png), Some(("image/png", "png")));
+        assert_eq!(detect_image_format(fake_webp), Some(("image/webp", "webp")));
+        assert_eq!(detect_image_format(html_404), None);
+        assert!(bytes_to_data_uri(fake_png).unwrap().starts_with("data:image/png;base64,"));
+        assert!(bytes_to_data_uri(html_404).is_none());
+
+        // Disk cache write/read + corrupt HTML cleanup
+        let tmp = TempDir::new().unwrap();
+        let cache = IconCache::new(tmp.path());
+        assert!(cache.write_cached_icon_bytes(1503, html_404).is_none());
+        assert!(cache.read_cached_icon_data_uri(1503).is_none());
+
+        let written = cache.write_cached_icon_bytes(1503, fake_webp).unwrap();
+        assert!(written.starts_with("data:image/webp;base64,"));
+        assert_eq!(cache.read_cached_icon_data_uri(1503).as_deref(), Some(written.as_str()));
+
+        // Corrupted HTML file dropped into cache should be rejected & evicted
+        let bad_path = cache.cache_dir().join("1404.png");
+        std::fs::write(&bad_path, html_404).unwrap();
+        assert!(cache.read_cached_icon_data_uri(1404).is_none());
+        assert!(!bad_path.exists());
     }
 }

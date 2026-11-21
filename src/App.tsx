@@ -31,7 +31,9 @@ function errorToString(err: unknown): string {
 
 export default function App() {
   const [locale, setLocale] = useState<LocaleCode>("zh-CN");
-  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light",
+  );
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [activeAccount, setActiveAccount] = useState<AccountData | null>(null);
   const [selectedPoolId, setSelectedPoolId] = useState<string | null>(null);
@@ -43,6 +45,8 @@ export default function App() {
   const [isDragging, setIsDragging] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeqRef = useRef(0);
+  const [iconMap, setIconMap] = useState<Record<string, string>>({});
+  const requestedIconIdsRef = useRef<Set<number>>(new Set());
 
   const t = TRANSLATIONS[locale];
 
@@ -50,6 +54,56 @@ export default function App() {
     () => (activeAccount ? computeAccountStats(activeAccount) : null),
     [activeAccount],
   );
+
+  // Deduplicate all positive resourceIds for the active account, prioritizing 5★ and 4★ first.
+  const activeResourceIds = useMemo(() => {
+    if (!activeAccount) return [];
+    const seen = new Set<number>();
+    const highPriority: number[] = [];
+    const lowPriority: number[] = [];
+    for (const records of Object.values(activeAccount.pools)) {
+      for (const rec of records) {
+        if (rec.resourceId <= 0 || seen.has(rec.resourceId)) continue;
+        seen.add(rec.resourceId);
+        if (rec.qualityLevel >= 4) {
+          highPriority.push(rec.resourceId);
+        } else {
+          lowPriority.push(rec.resourceId);
+        }
+      }
+    }
+    return [...highPriority, ...lowPriority];
+  }, [activeAccount]);
+
+  useEffect(() => {
+    const missing = activeResourceIds.filter((id) => !requestedIconIdsRef.current.has(id));
+    if (missing.length === 0) return undefined;
+
+    for (const id of missing) {
+      requestedIconIdsRef.current.add(id);
+    }
+
+    let disposed = false;
+    void wuwaApi
+      .getItemIcons(missing)
+      .then((loaded) => {
+        if (disposed) return;
+        const keys = Object.keys(loaded);
+        if (keys.length > 0) {
+          setIconMap((prev) => ({ ...prev, ...loaded }));
+        }
+      })
+      .catch(() => {
+        // Allow retry if the IPC call failed temporarily
+        for (const id of missing) {
+          requestedIconIdsRef.current.delete(id);
+        }
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, [activeResourceIds]);
 
   const activePoolId = useMemo(() => {
     const ids = overview?.orderedPoolIds ?? [];
@@ -349,6 +403,7 @@ export default function App() {
                 locale={locale}
                 theme={theme}
                 t={t}
+                iconMap={iconMap}
               />
             )}
           </>

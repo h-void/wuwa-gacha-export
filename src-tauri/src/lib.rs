@@ -1,5 +1,6 @@
 mod cloud_capture;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -8,6 +9,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{oneshot, watch};
+use wuwa_core::catalog::IconCache;
 use wuwa_core::excel_export::create_excel_buffer;
 use wuwa_core::fetcher::fetch_all_wuwa_pools;
 use wuwa_core::i18n::{backend_messages, excel_strings, msg_decoding_log};
@@ -26,6 +28,7 @@ use wuwa_core::types::{
 
 struct AppState {
     storage: LocalStorage,
+    icon_cache: IconCache,
     cancel_tx: Mutex<Option<watch::Sender<bool>>>,
 }
 
@@ -563,6 +566,14 @@ fn open_data_folder(app: AppHandle, state: State<'_, AppState>) -> Result<(), St
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn get_item_icons(
+    resource_ids: Vec<i64>,
+    state: State<'_, AppState>,
+) -> Result<BTreeMap<i64, String>, String> {
+    Ok(state.icon_cache.get_item_icons(&resource_ids).await)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -574,10 +585,12 @@ pub fn run() {
                 .app_data_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("wuwa-gacha-export"))
                 .join("wuwa-gacha-data");
+            let icon_cache = IconCache::new(&data_dir);
             let storage = LocalStorage::new(data_dir);
             let _ = storage.ensure_initialized();
             app.manage(AppState {
                 storage,
+                icon_cache,
                 cancel_tx: Mutex::new(None),
             });
             Ok(())
@@ -600,6 +613,7 @@ pub fn run() {
             import_json_file,
             import_json_path,
             open_data_folder,
+            get_item_icons,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WuWa Gacha Export");

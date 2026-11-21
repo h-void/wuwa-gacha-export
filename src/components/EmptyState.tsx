@@ -1,4 +1,5 @@
 import { Cloud, FileSearch, Link2, Upload } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import type { TranslationBundle } from "@/i18n";
 
 interface EmptyStateProps {
@@ -10,29 +11,8 @@ interface EmptyStateProps {
 export function EmptyState({ t, onOpenFetch, onImportJson }: EmptyStateProps) {
   return (
     <section className="mx-auto flex max-w-4xl flex-col items-center px-2 py-12 text-center">
-      <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#161922] text-[#2dd4bf] shadow-md">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle
-            cx="12"
-            cy="12"
-            r="9.5"
-            stroke="currentColor"
-            strokeOpacity="0.35"
-            strokeWidth="1.4"
-          />
-          <circle
-            cx="12"
-            cy="12"
-            r="6.2"
-            stroke="currentColor"
-            strokeOpacity="0.6"
-            strokeWidth="1.3"
-          />
-          <path
-            d="M12 3.5L13.9 10.1L20.5 12L13.9 13.9L12 20.5L10.1 13.9L3.5 12L10.1 10.1L12 3.5Z"
-            fill="#D9A441"
-          />
-        </svg>
+      <div className="mb-5">
+        <BrandMark size="lg" />
       </div>
 
       <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">

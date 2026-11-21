@@ -4,6 +4,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from "echarts/compon
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { Search } from "lucide-react";
+import { ItemAvatar } from "@/components/ItemAvatar";
 import { localizeResourceType } from "@/data/items";
 import { formatMessage, type TranslationBundle } from "@/i18n";
 import type {
@@ -24,6 +25,7 @@ interface PoolDetailProps {
   locale: LocaleCode;
   theme: ThemeMode;
   t: TranslationBundle;
+  iconMap: Record<string, string>;
 }
 
 function outcomeLabel(outcome: FiftyFiftyOutcome | undefined, t: TranslationBundle): string | null {
@@ -33,17 +35,40 @@ function outcomeLabel(outcome: FiftyFiftyOutcome | undefined, t: TranslationBund
   return null;
 }
 
-function pityBadgeClass(pullsUsed: number, softStart: number): string {
-  if (pullsUsed <= 30) {
-    return "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
+function outcomePillClass(outcome: FiftyFiftyOutcome | undefined): string {
+  if (outcome === "won") {
+    return "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-200";
   }
-  if (pullsUsed < softStart) {
-    return "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300";
+  if (outcome === "guaranteed") {
+    return "bg-amber-500/15 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200";
   }
-  return "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300";
+  if (outcome === "lost") {
+    return "bg-rose-500/15 text-rose-700 dark:bg-rose-400/20 dark:text-rose-200";
+  }
+  return "bg-black/8 text-[var(--text-secondary)] dark:bg-white/12";
 }
 
-export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailProps) {
+function pityBadgeClass(pullsUsed: number, softStart: number): string {
+  if (pullsUsed <= 30) {
+    return "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  }
+  if (pullsUsed < softStart) {
+    return "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  }
+  return "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300";
+}
+
+function pityPillClass(pullsUsed: number, softStart: number): string {
+  if (pullsUsed <= 30) {
+    return "bg-emerald-500/18 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-200";
+  }
+  if (pullsUsed < softStart) {
+    return "bg-amber-500/18 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200";
+  }
+  return "bg-rose-500/18 text-rose-700 dark:bg-rose-400/20 dark:text-rose-200";
+}
+
+export function PoolDetail({ stats, poolConfig, locale, theme, t, iconMap }: PoolDetailProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<"all" | "5" | "4" | "3">("all");
   const [page, setPage] = useState(1);
@@ -259,7 +284,7 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
 
         {/* 5-Star Timeline */}
         <div className="mt-4">
-          <div className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
+          <div className="mb-2.5 text-xs font-semibold text-[var(--text-secondary)]">
             {t.pool.fiveStarTimeline} ({stats.fiveStarHistory.length})
           </div>
           {stats.fiveStarHistory.length === 0 ? (
@@ -267,25 +292,53 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
               {t.pool.noFiveStars}
             </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {stats.fiveStarHistory.map((hit, idx) => {
                 const badge = outcomeLabel(hit.outcome, t);
                 return (
                   <div
                     key={`${hit.time}-${hit.resourceId}-${idx}`}
                     title={`${hit.name} · ${hit.time}`}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium ${pityBadgeClass(
+                    className={`inline-flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-shadow hover:shadow-xs ${pityBadgeClass(
                       hit.pullsUsed,
                       stats.softPity5Start,
                     )}`}
                   >
-                    <span className="font-semibold">{hit.name}</span>
-                    <span className="font-bold tabular-nums">{hit.pullsUsed}</span>
-                    {badge && (
-                      <span className="rounded bg-black/10 px-1 py-0.2 text-[10px] font-bold dark:bg-white/10">
-                        {badge}
-                      </span>
-                    )}
+                    <ItemAvatar
+                      resourceId={hit.resourceId}
+                      name={hit.name}
+                      qualityLevel={5}
+                      resourceType={hit.resourceType}
+                      iconSrc={iconMap[String(hit.resourceId)]}
+                      size="md"
+                    />
+                    <div className="flex flex-col leading-tight">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">{hit.name}</span>
+                        {badge && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${outcomePillClass(
+                              hit.outcome,
+                            )}`}
+                          >
+                            {badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] tabular-nums">
+                        <span
+                          className={`rounded-md px-1.5 py-0.2 font-bold ${pityPillClass(
+                            hit.pullsUsed,
+                            stats.softPity5Start,
+                          )}`}
+                        >
+                          {hit.pullsUsed}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {hit.time.slice(5, 10)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
@@ -395,7 +448,19 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums text-[var(--text-secondary)]">
                       {rec.time}
                     </td>
-                    <td className="px-3 py-2">{rec.name}</td>
+                    <td className="px-3 py-1.5">
+                      <div className="flex items-center gap-2">
+                        <ItemAvatar
+                          resourceId={rec.resourceId}
+                          name={rec.name}
+                          qualityLevel={rec.qualityLevel}
+                          resourceType={rec.resourceType}
+                          iconSrc={iconMap[String(rec.resourceId)]}
+                          size="sm"
+                        />
+                        <span>{rec.name}</span>
+                      </div>
+                    </td>
                     <td className="px-3 py-2 text-[var(--text-secondary)]">{displayType}</td>
                     <td className="px-3 py-2 text-center tabular-nums">{rec.qualityLevel}★</td>
                     <td className="px-3 py-2 text-center tabular-nums">{rec.totalIndex}</td>

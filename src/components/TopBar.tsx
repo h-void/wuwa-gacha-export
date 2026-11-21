@@ -11,6 +11,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { LOCALE_OPTIONS, type TranslationBundle } from "@/i18n";
 import type { AccountSummary, LocaleCode, ThemeMode } from "@/types/gacha";
 
@@ -79,33 +80,7 @@ export function TopBar({
       <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-3 px-6 py-2.5">
         {/* Brand */}
         <div className="flex items-center gap-2.5">
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#161922] text-[#2dd4bf] shadow-sm"
-            aria-hidden="true"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <circle
-                cx="12"
-                cy="12"
-                r="9.5"
-                stroke="currentColor"
-                strokeOpacity="0.35"
-                strokeWidth="1.4"
-              />
-              <circle
-                cx="12"
-                cy="12"
-                r="6.2"
-                stroke="currentColor"
-                strokeOpacity="0.55"
-                strokeWidth="1.3"
-              />
-              <path
-                d="M12 3.5L13.9 10.1L20.5 12L13.9 13.9L12 20.5L10.1 13.9L3.5 12L10.1 10.1L12 3.5Z"
-                fill="#D9A441"
-              />
-            </svg>
-          </div>
+          <BrandMark size="sm" />
           <div className="flex flex-col leading-tight">
             <h1 className="text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
               {t.app.title}
