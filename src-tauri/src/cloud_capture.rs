@@ -77,6 +77,8 @@ fn build_init_script(banner_text: &str) -> String {
     )
 }
 
+type CaptureSenderSlot = Arc<Mutex<Option<oneshot::Sender<Result<String, String>>>>>;
+
 /// Opens a dedicated native Tauri v2 WebviewWindow pointing to official Cloud Wuthering Waves (CN).
 /// Zero Tauri IPC is exposed to the remote origin; capture happens cleanly via `on_navigation`.
 pub async fn capture_convene_url_from_cloud(
@@ -91,8 +93,7 @@ pub async fn capture_convene_url_from_cloud(
 
     let msgs = backend_messages(locale);
     let (tx, rx) = oneshot::channel::<Result<String, String>>();
-    let tx_slot: Arc<Mutex<Option<oneshot::Sender<Result<String, String>>>>> =
-        Arc::new(Mutex::new(Some(tx)));
+    let tx_slot: CaptureSenderSlot = Arc::new(Mutex::new(Some(tx)));
 
     let nav_tx = Arc::clone(&tx_slot);
     let nav_app = app.clone();
