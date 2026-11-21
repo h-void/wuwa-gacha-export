@@ -14,6 +14,7 @@ import type {
   AccountSummary,
   FetchProgressEvent,
   FetchResult,
+  IconLookupItem,
   LocaleCode,
   ThemeMode,
 } from "@/types/gacha";
@@ -55,20 +56,21 @@ export default function App() {
     [activeAccount],
   );
 
-  // Deduplicate all positive resourceIds for the active account, prioritizing 5★ and 4★ first.
-  const activeResourceIds = useMemo(() => {
+  // Deduplicate all positive resourceIds + names for the active account, prioritizing 5★ and 4★ first.
+  const activeIconItems = useMemo(() => {
     if (!activeAccount) return [];
     const seen = new Set<number>();
-    const highPriority: number[] = [];
-    const lowPriority: number[] = [];
+    const highPriority: IconLookupItem[] = [];
+    const lowPriority: IconLookupItem[] = [];
     for (const records of Object.values(activeAccount.pools)) {
       for (const rec of records) {
         if (rec.resourceId <= 0 || seen.has(rec.resourceId)) continue;
         seen.add(rec.resourceId);
+        const item: IconLookupItem = { resourceId: rec.resourceId, name: rec.name };
         if (rec.qualityLevel >= 4) {
-          highPriority.push(rec.resourceId);
+          highPriority.push(item);
         } else {
-          lowPriority.push(rec.resourceId);
+          lowPriority.push(item);
         }
       }
     }
@@ -76,11 +78,13 @@ export default function App() {
   }, [activeAccount]);
 
   useEffect(() => {
-    const missing = activeResourceIds.filter((id) => !requestedIconIdsRef.current.has(id));
+    const missing = activeIconItems.filter(
+      (item) => !requestedIconIdsRef.current.has(item.resourceId),
+    );
     if (missing.length === 0) return undefined;
 
-    for (const id of missing) {
-      requestedIconIdsRef.current.add(id);
+    for (const item of missing) {
+      requestedIconIdsRef.current.add(item.resourceId);
     }
 
     let disposed = false;
@@ -95,15 +99,15 @@ export default function App() {
       })
       .catch(() => {
         // Allow retry if the IPC call failed temporarily
-        for (const id of missing) {
-          requestedIconIdsRef.current.delete(id);
+        for (const item of missing) {
+          requestedIconIdsRef.current.delete(item.resourceId);
         }
       });
 
     return () => {
       disposed = true;
     };
-  }, [activeResourceIds]);
+  }, [activeIconItems]);
 
   const activePoolId = useMemo(() => {
     const ids = overview?.orderedPoolIds ?? [];

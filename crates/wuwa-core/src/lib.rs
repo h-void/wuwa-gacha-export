@@ -349,12 +349,77 @@ mod tests {
     }
 
     #[test]
-    fn icon_catalog_parses_encore_lists_validates_magic_bytes_and_caches_locally() {
+    fn icon_catalog_parses_official_kurobbs_nanoka_encore_and_caches_locally() {
         use crate::catalog::{
-            IconCache, bytes_to_data_uri, detect_image_format, normalize_encore_resource_url,
-            parse_encore_character_list, parse_encore_weapon_list, resolve_encore_icon_url,
+            IconCache, bytes_to_data_uri, detect_image_format, is_safe_nanoka_version,
+            nanoka_icon_url, normalize_encore_resource_url, parse_encore_character_list,
+            parse_encore_weapon_list, parse_kurobbs_wiki_page, parse_nanoka_resource_map,
+            resolve_encore_icon_url,
         };
 
+        // Tier 1: Official KuroBBS Wiki API response
+        let kuro_json = r#"{
+            "code": 200,
+            "data": {
+                "results": {
+                    "pages": 2,
+                    "records": [
+                        {
+                            "name": "今汐",
+                            "content": {
+                                "contentUrl": "https://prod-alicdn-community.kurobbs.com/forum/jinhsi.png"
+                            }
+                        },
+                        {
+                            "name": "守岸人",
+                            "content": {
+                                "contentUrl": "https://prod-alicdn-community.kurobbs.com/forum/shorekeeper.png"
+                            }
+                        }
+                    ]
+                }
+            }
+        }"#;
+        let (kuro_map, pages) = parse_kurobbs_wiki_page(kuro_json);
+        assert_eq!(pages, 2);
+        assert_eq!(
+            kuro_map.get("今汐").map(String::as_str),
+            Some("https://prod-alicdn-community.kurobbs.com/forum/jinhsi.png")
+        );
+        assert_eq!(
+            kuro_map.get("守岸人").map(String::as_str),
+            Some("https://prod-alicdn-community.kurobbs.com/forum/shorekeeper.png")
+        );
+
+        // Tier 2: Official Unreal client textures via Nanoka
+        assert!(is_safe_nanoka_version("3.6.1+8296177"));
+        assert!(!is_safe_nanoka_version("3.6/../etc"));
+        assert_eq!(
+            nanoka_icon_url(
+                "/Game/Aki/UI/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_24_UI.T_IconRoleHead256_24_UI"
+            )
+            .as_deref(),
+            Some(
+                "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_24_UI.webp"
+            )
+        );
+        assert!(nanoka_icon_url("/Game/Aki/UI/../secret").is_none());
+        assert!(nanoka_icon_url("https://evil.example/a.webp").is_none());
+
+        let nanoka_json = r#"{
+            "1304": { "icon": "/Game/Aki/UI/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_24_UI.T_IconRoleHead256_24_UI" },
+            "21010015": { "icon": "/Game/Aki/UI/UIResources/Common/Image/IconWeapon/T_IconWeapon21010015_UI.T_IconWeapon21010015_UI" }
+        }"#;
+        let nanoka_map = parse_nanoka_resource_map(nanoka_json);
+        assert_eq!(
+            nanoka_map.get(&1304).map(String::as_str),
+            Some(
+                "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_24_UI.webp"
+            )
+        );
+        assert!(nanoka_map.contains_key(&21010015));
+
+        // Tier 3: Encore fallback
         let chars_json = r#"{
             "roleList": [
                 { "Id": 1503, "RoleHeadIcon": "https://api-v2.encore.moe/api/resource/Game/Aki/UI/Verina.webp" },

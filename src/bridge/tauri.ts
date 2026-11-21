@@ -8,6 +8,7 @@ import type {
   ExportFileResponse,
   FetchProgressEvent,
   FetchResult,
+  IconLookupItem,
   ImportResult,
   InitialStatePayload,
   SavedLogLocation,
@@ -83,8 +84,8 @@ export const wuwaApi = {
     return invoke<void>("open_data_folder");
   },
 
-  getItemIcons(resourceIds: number[]): Promise<Record<string, string>> {
-    return invoke<Record<string, string>>("get_item_icons", { resourceIds });
+  getItemIcons(items: IconLookupItem[]): Promise<Record<string, string>> {
+    return invoke<Record<string, string>>("get_item_icons", { items });
   },
 
   onFetchProgress(cb: (event: FetchProgressEvent) => void): Promise<UnlistenFn> {

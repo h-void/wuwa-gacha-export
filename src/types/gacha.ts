@@ -189,3 +189,8 @@ export interface SettingsPatch {
   locale?: LocaleCode;
   theme?: ThemeMode;
 }
+
+export interface IconLookupItem {
+  resourceId: number;
+  name: string;
+}

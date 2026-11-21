@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{oneshot, watch};
-use wuwa_core::catalog::IconCache;
+use wuwa_core::catalog::{IconCache, IconLookupItem};
 use wuwa_core::excel_export::create_excel_buffer;
 use wuwa_core::fetcher::fetch_all_wuwa_pools;
 use wuwa_core::i18n::{backend_messages, excel_strings, msg_decoding_log};
@@ -568,10 +568,10 @@ fn open_data_folder(app: AppHandle, state: State<'_, AppState>) -> Result<(), St
 
 #[tauri::command]
 async fn get_item_icons(
-    resource_ids: Vec<i64>,
+    items: Vec<IconLookupItem>,
     state: State<'_, AppState>,
 ) -> Result<BTreeMap<i64, String>, String> {
-    Ok(state.icon_cache.get_item_icons(&resource_ids).await)
+    Ok(state.icon_cache.get_item_icons(&items).await)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
