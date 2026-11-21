@@ -31,6 +31,22 @@ pnpm check:all
 pnpm tauri:build
 ```
 
+## Acknowledgements
+
+All core Rust, Tauri v2, and React 19 code is implemented from scratch; game protocols, banner rules, and interoperability formats were informed by the following open-source projects and public data sources:
+
+- [h-void/hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export) — Zero-hardcoded-character-name philosophy and Excel export structure
+- [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer) — Convene API protocol, all 13 banner rules, ID-less merge strategy, and `encore.moe` fallback handling
+- [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool) — CN v3.4+ `Client.log` XOR decoding, Cloud WuWa capture approach, 5 standard 5★ numeric IDs, and `static.nanoka.cc` client texture conventions
+- [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record) & [WuWa Tracker](https://wuwatracker.com) — Pity/50-50 calculation rules, `encore.moe` OpenAPI schema, and WuWa Tracker JSON format
+- [KuroBBS Official Wuthering Waves Wiki](https://wiki.kurobbs.com/mc/home), [nanoka.cc](https://ww.nanoka.cc) & [encore.moe](https://encore.moe) — On-demand runtime sources for official Resonator & Weapon portraits
+
+## Disclaimer
+
+- This is an independent, fan-made open-source project and is not affiliated with, endorsed by, or sponsored by **KURO GAMES**.
+- *Wuthering Waves* and all related character/weapon names, trademarks, and dynamically cached official portraits are the property of **KURO GAMES**. This repository bundles zero game art assets; official portraits are cached locally at runtime solely for personal convene visualization.
+- Read-only local log decoding and official convene endpoints only — no memory reading, no process injection, and no game file modification. Never share your personal convene URL containing temporary auth tokens.
+
 ## License
 
-[MIT](./LICENSE)
+[MIT](../LICENSE)

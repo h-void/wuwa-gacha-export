@@ -53,10 +53,19 @@ pnpm tauri:build
 
 ## 致谢
 
-- [hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export) — 同源抽卡导出工具设计参考
-- [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer) — 鸣潮 API 协议、卡池规则与序列合并算法参考
-- [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool) — 国服 v3.4+ 日志解码、云鸣潮提取与常驻五星 ID 参考
-- [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record) & [WuWa Tracker](https://wuwatracker.com) — 保底规则与 JSON 互通格式参考
+本项目核心代码（Rust 引擎、Tauri v2 后端与 React 19 前端）均为独立实现，协议规范、卡池规则与数据互通参考了以下开源项目与公开数据服务：
+
+- [h-void/hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export) — 同源抽卡导出工具理念（零硬编码角色名、保留官方 API 原名）与 Excel 导出结构参考
+- [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer) — 鸣潮官方唤取 API 协议、全 13 卡池规则、序列增量合并思路及 `encore.moe` 路径回退经验参考
+- [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool) — 国服 v3.4+ `Client.log` XOR 解密机制、云鸣潮隔离窗口捕获思路、5 个常驻五星数字 ID 与 `static.nanoka.cc` 官方客户端贴图规范参考
+- [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record) & [WuWa Tracker](https://wuwatracker.com) — 保底统计口径、`encore.moe` OpenAPI 字段结构与 WuWa Tracker JSON 双向互通格式参考
+- [库街区《鸣潮》官方 WIKI](https://wiki.kurobbs.com/mc/home)、[nanoka.cc](https://ww.nanoka.cc) & [encore.moe](https://encore.moe) — 运行时官方共鸣者/武器头像按需拉取与本地缓存数据源
+
+## 版权与免责声明
+
+- 本项目为第三方开源工具，与 **库洛游戏（KURO GAMES）** 无任何官方隶属、赞助或背书关系。
+- 《鸣潮》（Wuthering Waves）及相关角色/武器名称、商标与运行时动态缓存的官方头像素材版权均归 **库洛游戏** 所有；本代码仓库**不包含任何游戏解包美术资源**，所有头像仅在用户本地运行时按需缓存用于个人唤取记录展示。
+- 本工具全程采用只读本地日志解析、隔离网页登录及官方公开唤取查询接口，不读取游戏内存、不注入进程、不修改游戏客户端文件；请勿向他人泄露个人的唤取记录链接（含临时鉴权参数）。
 
 ## License
 
