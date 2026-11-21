@@ -70,53 +70,6 @@ pub fn localize_resource_type(resource_id: i64, raw_type: &str, locale: LocaleCo
     raw_type.to_string()
 }
 
-/// Localizes known standard 5-star Resonator names by verified `resourceId`,
-/// gracefully falling back to the original API-provided `raw_name`.
-pub fn localize_known_item_name(resource_id: i64, raw_name: &str, locale: LocaleCode) -> String {
-    let localized = match resource_id {
-        1104 => Some(match locale {
-            LocaleCode::ZhCn => "凌阳",
-            LocaleCode::ZhTw => "凌陽",
-            LocaleCode::EnUs => "Lingyang",
-            LocaleCode::JaJp => "凌陽",
-            LocaleCode::KoKr => "능양",
-        }),
-        1203 => Some(match locale {
-            LocaleCode::ZhCn => "安可",
-            LocaleCode::ZhTw => "安可",
-            LocaleCode::EnUs => "Encore",
-            LocaleCode::JaJp => "アンコ",
-            LocaleCode::KoKr => "앙코",
-        }),
-        1301 => Some(match locale {
-            LocaleCode::ZhCn => "卡卡罗",
-            LocaleCode::ZhTw => "卡卡羅",
-            LocaleCode::EnUs => "Calcharo",
-            LocaleCode::JaJp => "カカロ",
-            LocaleCode::KoKr => "카카루",
-        }),
-        1405 => Some(match locale {
-            LocaleCode::ZhCn => "鉴心",
-            LocaleCode::ZhTw => "鑑心",
-            LocaleCode::EnUs => "Jianxin",
-            LocaleCode::JaJp => "鑑心",
-            LocaleCode::KoKr => "감심",
-        }),
-        1503 => Some(match locale {
-            LocaleCode::ZhCn => "维里奈",
-            LocaleCode::ZhTw => "維里奈",
-            LocaleCode::EnUs => "Verina",
-            LocaleCode::JaJp => "ヴェリーナ",
-            LocaleCode::KoKr => "벨리나",
-        }),
-        _ => None,
-    };
-
-    localized
-        .map(ToString::to_string)
-        .unwrap_or_else(|| raw_name.to_string())
-}
-
 pub struct ExcelStrings {
     pub file_prefix: &'static str,
     pub summary_sheet: &'static str,

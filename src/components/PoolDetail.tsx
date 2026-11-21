@@ -4,7 +4,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from "echarts/compon
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { Search } from "lucide-react";
-import { localizeItemName, localizeResourceType } from "@/data/items";
+import { localizeResourceType } from "@/data/items";
 import { formatMessage, type TranslationBundle } from "@/i18n";
 import type {
   FiftyFiftyOutcome,
@@ -59,10 +59,9 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
         return false;
       }
       if (!q) return true;
-      const localizedName = localizeItemName(rec.resourceId, rec.name, locale).toLowerCase();
-      return rec.name.toLowerCase().includes(q) || localizedName.includes(q);
+      return rec.name.toLowerCase().includes(q);
     });
-  }, [stats.annotatedRecords, rarityFilter, searchQuery, locale]);
+  }, [stats.annotatedRecords, rarityFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -271,17 +270,16 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
             <div className="flex flex-wrap gap-2">
               {stats.fiveStarHistory.map((hit, idx) => {
                 const badge = outcomeLabel(hit.outcome, t);
-                const displayName = localizeItemName(hit.resourceId, hit.name, locale);
                 return (
                   <div
                     key={`${hit.time}-${hit.resourceId}-${idx}`}
-                    title={`${displayName} · ${hit.time}`}
+                    title={`${hit.name} · ${hit.time}`}
                     className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium ${pityBadgeClass(
                       hit.pullsUsed,
                       stats.softPity5Start,
                     )}`}
                   >
-                    <span className="font-semibold">{displayName}</span>
+                    <span className="font-semibold">{hit.name}</span>
                     <span className="font-bold tabular-nums">{hit.pullsUsed}</span>
                     {badge && (
                       <span className="rounded bg-black/10 px-1 py-0.2 text-[10px] font-bold dark:bg-white/10">
@@ -383,7 +381,6 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]/60">
               {pagedRecords.map((rec) => {
-                const displayName = localizeItemName(rec.resourceId, rec.name, locale);
                 const displayType = localizeResourceType(rec.resourceId, rec.resourceType, locale);
                 const note = outcomeLabel(rec.outcome, t);
                 const rowTone =
@@ -398,7 +395,7 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t }: PoolDetailPr
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums text-[var(--text-secondary)]">
                       {rec.time}
                     </td>
-                    <td className="px-3 py-2">{displayName}</td>
+                    <td className="px-3 py-2">{rec.name}</td>
                     <td className="px-3 py-2 text-[var(--text-secondary)]">{displayType}</td>
                     <td className="px-3 py-2 text-center tabular-nums">{rec.qualityLevel}★</td>
                     <td className="px-3 py-2 text-center tabular-nums">{rec.totalIndex}</td>

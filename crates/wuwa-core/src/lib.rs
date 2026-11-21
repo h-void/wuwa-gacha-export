@@ -19,9 +19,7 @@ mod tests {
 
     use crate::config::{find_pool_config, wuwa_pools};
     use crate::excel_export::create_excel_buffer;
-    use crate::i18n::{
-        localize_known_item_name, localize_resource_type, parse_locale_tag,
-    };
+    use crate::i18n::{localize_resource_type, parse_locale_tag};
     use crate::json_export::{
         LEGACY_SCHEMA_V1, NATIVE_SCHEMA_V1, create_native_backup_bundle,
         create_wuwa_tracker_export_json, import_json_string_into_storage,
@@ -335,7 +333,7 @@ mod tests {
     }
 
     #[test]
-    fn i18n_locale_detection_and_item_localization_cover_all_5_languages() {
+    fn i18n_locale_detection_and_type_localization_cover_all_5_languages() {
         assert_eq!(parse_locale_tag("zh-CN"), LocaleCode::ZhCn);
         assert_eq!(parse_locale_tag("zh-Hans-CN"), LocaleCode::ZhCn);
         assert_eq!(parse_locale_tag("zh-TW"), LocaleCode::ZhTw);
@@ -347,9 +345,5 @@ mod tests {
         assert_eq!(localize_resource_type(1503, "角色", LocaleCode::JaJp), "共鳴者");
         assert_eq!(localize_resource_type(1503, "Resonators", LocaleCode::KoKr), "공명자");
         assert_eq!(localize_resource_type(21010013, "武器", LocaleCode::EnUs), "Weapon");
-        assert_eq!(localize_known_item_name(1503, "维里奈", LocaleCode::JaJp), "ヴェリーナ");
-        assert_eq!(localize_known_item_name(1503, "维里奈", LocaleCode::KoKr), "벨리나");
-        assert_eq!(localize_known_item_name(1503, "维里奈", LocaleCode::EnUs), "Verina");
-        assert_eq!(localize_known_item_name(99999, "NewChar", LocaleCode::JaJp), "NewChar");
     }
 }

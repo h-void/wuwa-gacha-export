@@ -3,10 +3,7 @@ use std::collections::{HashMap, HashSet};
 use rust_xlsxwriter::{Color, DocProperties, Format, FormatAlign, FormatBorder, Workbook};
 
 use crate::config::wuwa_pools;
-use crate::i18n::{
-    backend_messages, excel_strings, format_outcome, localize_known_item_name,
-    localize_resource_type,
-};
+use crate::i18n::{backend_messages, excel_strings, format_outcome, localize_resource_type};
 use crate::stats::compute_account_stats;
 use crate::types::{AccountData, LocaleCode};
 
@@ -232,7 +229,6 @@ pub fn create_excel_buffer(account: &AccountData, locale: LocaleCode) -> Result<
                 (&row_odd_fmt, &row_odd_center)
             };
 
-            let display_name = localize_known_item_name(rec.resource_id, &rec.name, locale);
             let display_type =
                 localize_resource_type(rec.resource_id, &rec.resource_type, locale);
             let remark = format_outcome(rec.outcome, locale);
@@ -241,7 +237,7 @@ pub fn create_excel_buffer(account: &AccountData, locale: LocaleCode) -> Result<
                 .write_string_with_format(row, 0, &rec.time, fmt)
                 .map_err(|e| e.to_string())?;
             sheet
-                .write_string_with_format(row, 1, &display_name, fmt)
+                .write_string_with_format(row, 1, &rec.name, fmt)
                 .map_err(|e| e.to_string())?;
             sheet
                 .write_string_with_format(row, 2, &display_type, fmt_center)

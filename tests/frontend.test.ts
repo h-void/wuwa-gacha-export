@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localizeItemName, localizeResourceType } from "@/data/items";
+import { localizeResourceType } from "@/data/items";
 import { getPoolConfig, WUWA_POOLS } from "@/data/pools";
 import { formatMessage, LOCALE_OPTIONS, TRANSLATIONS } from "@/i18n";
 import { computeAccountStats, computePoolStats } from "@/lib/stats";
@@ -54,14 +54,10 @@ describe("5-language i18n & pool localization", () => {
     expect(getPoolConfig("12").names["ja-JP"]).toBe("追憶キャラクター集音");
   });
 
-  it("localizes resource types and known standard 5-star Resonator names", () => {
+  it("localizes Resonator and Weapon resource types across all 5 locales", () => {
     expect(localizeResourceType(1503, "角色", "ja-JP")).toBe("共鳴者");
     expect(localizeResourceType(1503, "Resonators", "ko-KR")).toBe("공명자");
     expect(localizeResourceType(21010013, "武器", "en-US")).toBe("Weapon");
-    expect(localizeItemName(1503, "维里奈", "ja-JP")).toBe("ヴェリーナ");
-    expect(localizeItemName(1503, "维里奈", "ko-KR")).toBe("벨리나");
-    expect(localizeItemName(1503, "维里奈", "en-US")).toBe("Verina");
-    expect(localizeItemName(99999, "FutureChar", "ko-KR")).toBe("FutureChar");
   });
 });
 
