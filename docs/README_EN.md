@@ -1,52 +1,59 @@
-# WuWa Gacha Export
+<div align="center">
+  <img src="../src/assets/app-icon.png" width="96" alt="WuWa Gacha Export" />
+  <h1>WuWa Gacha Export</h1>
+  <p>Zero-ban-risk local desktop convene exporter & analyzer for Wuthering Waves (CN & Global · Windows / macOS / Linux)</p>
+  <p><a href="../README.md">简体中文</a> | <strong>English</strong></p>
+</div>
 
-[中文](../README.md) | English
+![Dashboard Dark Mode](./images/dashboard-dark.png)
 
-An open-source, 100% local desktop convene history exporter and analyzer for **Wuthering Waves** (CN & Global servers), powered by **Tauri v2 + Rust + React 19 + Vite 8 (Rolldown) + Tailwind CSS v4 + TypeScript 7 (`tsgo`) + Oxc** for **Windows**, **macOS**, and **Linux**.
+## Highlights
 
-## Features
+- **3 Easy Sync Methods**: Auto-detects & decodes v3.4+ XOR-encrypted `Client.log`, sandboxed Cloud WuWa WebView capture (CN), plus manual URL paste and drag-and-drop import.
+- **All 13 Banner Types & Multi-UID**: Tracks CN & Global banners, 80/50 pity meters, 50/50 win rate, ECharts 6 visualizations, and dynamically cached official Resonator & Weapon portraits.
+- **Lossless Local History & Exports**: Incremental sequence merge preserves records beyond the 180-day in-game limit; export to **Excel (`.xlsx`)**, **Native JSON**, or **WuWa Tracker JSON**.
+- **5 Languages & Ultra-Light**: Built-in `zh-CN` / `zh-TW` / `en-US` / `ja-JP` / `ko-KR` with automatic OS detection, powered by Tauri v2 + Rust (~5–10 MB installer).
 
-- **Native Rust v3.4+ XOR Log Decryption**: Automatically locates `Client.log` across Windows (native Registry API, running process, official/Steam/WeGame/Epic), macOS (App Store container & `~/Library/Client`), and Linux, decoding both v3.4+ XOR-obfuscated logs and legacy plaintext logs.
-- **Sandboxed Cloud WuWa Capture (CN)**: Sign in through a dedicated WebView window with zero remote IPC exposure — open Tools → Convene History to auto-capture the URL on Windows, macOS, or Linux.
-- **Paste URL & Native Drag-and-Drop**: Paste convene links from mobile/PC, or drag & drop `Client.log` or JSON backup files directly onto the app window.
-- **Complete 5-Language Localization**: Supports **简体中文**, **繁體中文**, **English**, **日本語**, and **한국어** with automatic OS locale detection on first launch — covering all UI views, backend progress/error messages, all 13 official banner names, Resonator/Weapon types, and exported Excel workbooks (item names are preserved directly from Kuro's official API without hardcoding).
-- **All 13 Banner Types (`cardPoolType` 1–13)**: Covers Featured, Weapon, Standard, Beginner (50 pity), Beginner's Choice, Giveback Custom, New Voyage, Collab, and Reverb banners across CN (`aki-game2.com`) and Global (`aki-game2.net`).
-- **Lossless ID-less Sequence Merging**: Uses language-agnostic `(time, resourceId, qualityLevel, count)` fingerprints with contiguous anchor alignment, SCS gap fallback, multiplicity capping (preserving duplicate 3★ weapons in the same 10-pull), and synthetic-ID healing.
-- **Rich Local Analytics**: Live 5★/4★ pity meters, 50/50 win rate (excluding guaranteed hits from the denominator), average pulls per 5★ and per limited UP, Astrite spent, ECharts 6 rarity & pity distribution charts, 5★ portrait timeline, and searchable pull history with item avatars.
-- **Official Resonator & Weapon Avatars**: Fetches official portraits on demand from **Kuro Games' official KuroBBS Wiki CDN** (`api.kurobbs.com` / `prod-alicdn-community.kurobbs.com`) first, seamlessly falling back to official client-extracted texture mirrors (`static.nanoka.cc` and `api-v2.encore.moe`) by numeric `resourceId` for all Global languages, with magic-byte validation and local disk caching (zero hardcoded character names or bundled game art).
-- **Multi-Format Export & Import**:
-  - **Excel (`.xlsx`)**: Native Rust `rust_xlsxwriter` generator producing a styled Summary dashboard, per-banner sheets, and lossless `rawData`.
-  - **Native JSON Backup** (`wuwa-gacha-export-v1`, backward-compatible with `kuro-gacha-export-v1`) and **WuWa Tracker JSON** bidirectional import/export with automatic `UTC ↔ CST (UTC+8)` conversion.
+## Screenshots
 
-## Download
+| Light Mode | Fetch Modal | Multi-Language (Japanese) |
+| --- | --- | --- |
+| ![Light Mode](./images/dashboard-light.png) | ![Fetch Modal](./images/fetch-modal.png) | ![Japanese Mode](./images/dashboard-ja.png) |
 
-Download the latest native installer (~5–10 MB) for Windows, macOS, or Linux from [GitHub Releases](https://github.com/h-void/wuwa-gacha-export/releases).
+## Quick Start Guide
+
+Download the installer for your OS from [GitHub Releases](https://github.com/h-void/wuwa-gacha-export/releases), then sync using any of the options below:
+
+### Option 1: Local Game Log (Recommended for PC / macOS)
+1. Launch *Wuthering Waves*, open **Convene → Convene History**, and flip at least 1 page so the client writes a fresh URL to `Client.log`.
+2. Open **WuWa Gacha Export**, click **Fetch Records**, confirm the detected `Client.log`, and click **Start Sync**.
+3. Click **Export** to save as Excel or JSON; for future pulls, simply click **Quick Refresh**.
+
+### Option 2: Cloud WuWa Capture (CN, No Game Install Needed)
+1. Open **Fetch Records → Cloud WuWa (CN) → Open Cloud WuWa Window**.
+2. Sign in and open **Tools / Convene → Convene History** inside the cloud client — the link is captured automatically.
+
+### Option 3: Paste URL / Drag & Drop
+- Paste a convene URL from mobile into the **Manual URL** tab, or drag & drop `Client.log` / backup JSON files directly onto the app window.
+
+### Quick FAQ
+
+- **"Link expired" error**: Reopen Convene History inside the game once, then sync again.
+- **Multiple accounts / servers**: Switch accounts in-game and sync — each UID is stored separately in the top dropdown.
+- **Where is my data stored?**: Click the **folder icon** in the top bar to open your local data & backup directory.
 
 ## Development
 
+Requires Node.js 24+, pnpm 12+, and stable Rust:
+
 ```bash
 pnpm install
-pnpm tauri:dev
-pnpm check:all
-pnpm tauri:build
+pnpm tauri:dev      # Desktop dev preview
+pnpm check:all      # TS 7 / Oxlint / Oxfmt / Vitest / Vite 8 / Rust tests
+pnpm tauri:build    # Build native installers
 ```
 
-## Acknowledgements
+## Credits & Disclaimer
 
-All core Rust, Tauri v2, and React 19 code is implemented from scratch; game protocols, banner rules, and interoperability formats were informed by the following open-source projects and public data sources:
-
-- [h-void/hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export) — Zero-hardcoded-character-name philosophy and Excel export structure
-- [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer) — Convene API protocol, all 13 banner rules, ID-less merge strategy, and `encore.moe` fallback handling
-- [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool) — CN v3.4+ `Client.log` XOR decoding, Cloud WuWa capture approach, 5 standard 5★ numeric IDs, and `static.nanoka.cc` client texture conventions
-- [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record) & [WuWa Tracker](https://wuwatracker.com) — Pity/50-50 calculation rules, `encore.moe` OpenAPI schema, and WuWa Tracker JSON format
-- [KuroBBS Official Wuthering Waves Wiki](https://wiki.kurobbs.com/mc/home), [nanoka.cc](https://ww.nanoka.cc) & [encore.moe](https://encore.moe) — On-demand runtime sources for official Resonator & Weapon portraits
-
-## Disclaimer
-
-- This is an independent, fan-made open-source project and is not affiliated with, endorsed by, or sponsored by **KURO GAMES**.
-- *Wuthering Waves* and all related character/weapon names, trademarks, and dynamically cached official portraits are the property of **KURO GAMES**. This repository bundles zero game art assets; official portraits are cached locally at runtime solely for personal convene visualization.
-- Read-only local log decoding and official convene endpoints only — no memory reading, no process injection, and no game file modification. Never share your personal convene URL containing temporary auth tokens.
-
-## License
-
-[MIT](../LICENSE)
+- Informed by [hoyo-gacha-export](https://github.com/h-void/hoyo-gacha-export), [GoneTone/wuthering-waves-convene-gacha-analyzer](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer), [juliy819/wuwa-gacha-tool](https://github.com/juliy819/wuwa-gacha-tool), [Kirara02/solaris-record](https://github.com/Kirara02/solaris-record), and [WuWa Tracker](https://wuwatracker.com); official portraits are fetched on demand into local cache from KuroBBS Wiki / `nanoka.cc` / `encore.moe`.
+- Independent fan-made open-source tool, not affiliated with **KURO GAMES**. Zero game art is bundled in this repository; read-only log parsing only, zero ban risk. Licensed under [MIT](../LICENSE).
