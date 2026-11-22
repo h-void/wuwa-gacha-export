@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { wuwaApi } from "@/bridge/tauri";
+import { AccountBackupModal } from "@/components/AccountBackupModal";
 import { EmptyState } from "@/components/EmptyState";
 import { FetchModal } from "@/components/FetchModal";
 import { OverviewCards } from "@/components/OverviewCards";
 import { PoolDetail } from "@/components/PoolDetail";
 import { PoolSelector } from "@/components/PoolSelector";
+import { ShareCardModal } from "@/components/ShareCardModal";
 import { TopBar } from "@/components/TopBar";
 import { getPoolConfig } from "@/data/pools";
 import { formatMessage, TRANSLATIONS } from "@/i18n";
@@ -12,6 +14,7 @@ import { computeAccountStats } from "@/lib/stats";
 import type {
   AccountData,
   AccountSummary,
+  BackupEntry,
   FetchProgressEvent,
   FetchResult,
   IconLookupItem,
@@ -30,6 +33,10 @@ function errorToString(err: unknown): string {
   return String(err);
 }
 
+function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
 export default function App() {
   const [locale, setLocale] = useState<LocaleCode>("zh-CN");
   const [theme, setTheme] = useState<ThemeMode>(() =>
@@ -37,10 +44,13 @@ export default function App() {
   );
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [activeAccount, setActiveAccount] = useState<AccountData | null>(null);
+  const [backups, setBackups] = useState<BackupEntry[]>([]);
   const [selectedPoolId, setSelectedPoolId] = useState<string | null>(null);
 
   const [fetchModalOpen, setFetchModalOpen] = useState(false);
   const [fetchModalTab, setFetchModalTab] = useState<"log" | "cloud" | "manual">("log");
+  const [accountModalTab, setAccountModalTab] = useState<"accounts" | "backups" | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<FetchProgressEvent | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -54,6 +64,11 @@ export default function App() {
   const overview = useMemo(
     () => (activeAccount ? computeAccountStats(activeAccount) : null),
     [activeAccount],
+  );
+
+  const activeAccountSummary = useMemo(
+    () => accounts.find((a) => a.uid === activeAccount?.uid) ?? null,
+    [accounts, activeAccount?.uid],
   );
 
   // Deduplicate all positive resourceIds + names for the active account, prioritizing 5★ and 4★ first.
@@ -139,6 +154,7 @@ export default function App() {
     setTheme(state.config.theme);
     setAccounts(state.accounts);
     setActiveAccount(state.activeAccount);
+    setBackups(state.backups ?? []);
   }, []);
 
   const handleFetchResult = useCallback(
@@ -146,6 +162,7 @@ export default function App() {
       setActiveAccount(res.account);
       const state = await wuwaApi.getInitialState();
       setAccounts(state.accounts);
+      setBackups(state.backups ?? []);
       setFetchModalOpen(false);
 
       const currentT = TRANSLATIONS[state.config.locale];
@@ -239,6 +256,7 @@ export default function App() {
         setTheme(state.config.theme);
         setAccounts(state.accounts);
         setActiveAccount(state.activeAccount);
+        setBackups(state.backups ?? []);
       })
       .catch(() => {});
 
@@ -280,17 +298,65 @@ export default function App() {
   };
 
   const handleSelectAccount = async (uid: string) => {
-    const acc = await wuwaApi.selectAccount(uid);
-    setActiveAccount(acc);
+    try {
+      const acc = await wuwaApi.selectAccount(uid);
+      setActiveAccount(acc);
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleSaveAlias = async (uid: string, alias: string | null) => {
+    try {
+      const updated = await wuwaApi.setAccountAlias(uid, alias);
+      setAccounts(updated);
+      pushToast("success", t.toast.aliasSaved);
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
   };
 
   const handleDeleteAccount = async (uid: string) => {
-    const confirmed = window.confirm(formatMessage(t.app.confirmDelete, { uid }));
-    if (!confirmed) return;
-    const res = await wuwaApi.deleteAccount(uid);
-    setAccounts(res.accounts);
-    setActiveAccount(res.activeAccount);
-    pushToast("info", formatMessage(t.toast.deleted, { uid }));
+    try {
+      const res = await wuwaApi.deleteAccount(uid);
+      setAccounts(res.accounts);
+      setActiveAccount(res.activeAccount);
+      setBackups(res.backups ?? []);
+      pushToast("info", formatMessage(t.toast.deleted, { uid }));
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleCreateSnapshot = async (uid: string) => {
+    try {
+      const next = await wuwaApi.createManualBackup(uid);
+      setBackups(next);
+      pushToast("success", t.toast.snapshotCreated);
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleRestoreBackup = async (filename: string) => {
+    try {
+      const res = await wuwaApi.restoreBackup(filename);
+      setAccounts(res.accounts);
+      setActiveAccount(res.activeAccount);
+      setBackups(res.backups);
+      pushToast("success", formatMessage(t.toast.restored, { uid: res.restoredUid }));
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleDeleteBackup = async (filename: string) => {
+    try {
+      const next = await wuwaApi.deleteBackup(filename);
+      setBackups(next);
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
   };
 
   const handleChangeLocale = async (nextLocale: LocaleCode) => {
@@ -334,6 +400,23 @@ export default function App() {
     }
   };
 
+  const handleSaveShareImage = async (pngBase64: string, defaultName: string) => {
+    try {
+      if (isTauriRuntime()) {
+        const res = await wuwaApi.saveShareImage(pngBase64, defaultName);
+        if (res) pushToast("success", formatMessage(t.toast.exported, { path: res.filePath }));
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = pngBase64;
+      link.download = defaultName;
+      link.click();
+      pushToast("success", formatMessage(t.toast.exported, { path: defaultName }));
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
   const handleImportJson = async () => {
     try {
       const res = await wuwaApi.importJsonFile();
@@ -359,12 +442,13 @@ export default function App() {
       <TopBar
         accounts={accounts}
         activeUid={activeAccount?.uid ?? null}
+        backupCount={backups.length}
         locale={locale}
         theme={theme}
         t={t}
         busy={busy}
         onSelectAccount={(uid) => void handleSelectAccount(uid)}
-        onDeleteAccount={(uid) => void handleDeleteAccount(uid)}
+        onOpenAccountManager={(tab) => setAccountModalTab(tab)}
         onOpenFetch={() => openFetchModal("log")}
         onQuickRefresh={() => {
           if (!activeAccount) return;
@@ -374,6 +458,7 @@ export default function App() {
         onExportExcel={() => void handleExportExcel()}
         onExportNativeJson={() => void handleExportNativeJson()}
         onExportWuwaTracker={() => void handleExportWuwaTracker()}
+        onOpenShareCard={() => setShareModalOpen(true)}
         onImportJson={() => void handleImportJson()}
         onOpenDataFolder={() => void wuwaApi.openDataFolder()}
         onChangeLocale={(next) => void handleChangeLocale(next)}
@@ -408,6 +493,7 @@ export default function App() {
                 theme={theme}
                 t={t}
                 iconMap={iconMap}
+                onOpenShareCard={() => setShareModalOpen(true)}
               />
             )}
           </>
@@ -425,6 +511,42 @@ export default function App() {
           onFetchCloud={() => void runWithBusy(() => wuwaApi.fetchFromCloud())}
           onFetchUrl={(rawUrl) => void runWithBusy(() => wuwaApi.fetchFromUrl(rawUrl))}
           onCancelFetch={() => void wuwaApi.cancelFetch()}
+        />
+      )}
+
+      {accountModalTab && (
+        <AccountBackupModal
+          initialTab={accountModalTab}
+          accounts={accounts}
+          activeUid={activeAccount?.uid ?? null}
+          backups={backups}
+          t={t}
+          busy={busy}
+          onClose={() => setAccountModalTab(null)}
+          onSelectAccount={handleSelectAccount}
+          onSaveAlias={handleSaveAlias}
+          onDeleteAccount={handleDeleteAccount}
+          onOpenFetch={() => openFetchModal("log")}
+          onCreateSnapshot={handleCreateSnapshot}
+          onRestoreBackup={handleRestoreBackup}
+          onDeleteBackup={handleDeleteBackup}
+        />
+      )}
+
+      {shareModalOpen && activeAccount && overview && activePoolId && (
+        <ShareCardModal
+          account={activeAccount}
+          alias={activeAccountSummary?.alias}
+          overview={overview}
+          activePoolId={activePoolId}
+          locale={locale}
+          initialTheme={theme}
+          t={t}
+          iconMap={iconMap}
+          onClose={() => setShareModalOpen(false)}
+          onSavePng={handleSaveShareImage}
+          onCopied={() => pushToast("success", t.toast.shareCopied)}
+          onError={(msg) => pushToast("error", `${t.toast.errorPrefix}${msg}`)}
         />
       )}
 

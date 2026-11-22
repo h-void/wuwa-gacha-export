@@ -5572,6 +5572,7 @@ dependencies = [
 name = "wuwa-gacha-export"
 version = "2.0.0"
 dependencies = [
+ "base64 0.23.1",
  "chrono",
  "serde",
  "serde_json",

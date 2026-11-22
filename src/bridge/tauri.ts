@@ -3,7 +3,9 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type {
   AccountData,
+  AccountSummary,
   AppConfig,
+  BackupEntry,
   DeleteAccountResponse,
   ExportFileResponse,
   FetchProgressEvent,
@@ -11,6 +13,7 @@ import type {
   IconLookupItem,
   ImportResult,
   InitialStatePayload,
+  RestoreBackupResponse,
   SavedLogLocation,
   SettingsPatch,
 } from "@/types/gacha";
@@ -28,8 +31,28 @@ export const wuwaApi = {
     return invoke<AccountData | null>("select_account", { uid });
   },
 
+  setAccountAlias(uid: string, alias: string | null): Promise<AccountSummary[]> {
+    return invoke<AccountSummary[]>("set_account_alias", { uid, alias });
+  },
+
   deleteAccount(uid: string): Promise<DeleteAccountResponse> {
     return invoke<DeleteAccountResponse>("delete_account", { uid });
+  },
+
+  listBackups(): Promise<BackupEntry[]> {
+    return invoke<BackupEntry[]>("list_backups");
+  },
+
+  createManualBackup(uid: string): Promise<BackupEntry[]> {
+    return invoke<BackupEntry[]>("create_manual_backup", { uid });
+  },
+
+  restoreBackup(filename: string): Promise<RestoreBackupResponse> {
+    return invoke<RestoreBackupResponse>("restore_backup", { filename });
+  },
+
+  deleteBackup(filename: string): Promise<BackupEntry[]> {
+    return invoke<BackupEntry[]>("delete_backup", { filename });
   },
 
   detectLogs(): Promise<SavedLogLocation[]> {
@@ -70,6 +93,10 @@ export const wuwaApi = {
 
   exportWuwaTrackerJson(uid: string): Promise<ExportFileResponse | null> {
     return invoke<ExportFileResponse | null>("export_wuwa_tracker_json", { uid });
+  },
+
+  saveShareImage(pngBase64: string, defaultName: string): Promise<ExportFileResponse | null> {
+    return invoke<ExportFileResponse | null>("save_share_image", { pngBase64, defaultName });
   },
 
   importJsonFile(): Promise<ImportResult | null> {

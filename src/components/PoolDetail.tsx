@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart, PieChart } from "echarts/charts";
-import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { PieChart } from "echarts/charts";
+import { LegendComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
-import { Search } from "lucide-react";
+import { Image as ImageIcon, Search, X } from "lucide-react";
+import { BannerBreakdown, formatSegmentTitle } from "@/components/BannerBreakdown";
 import { ItemAvatar } from "@/components/ItemAvatar";
+import { PityDistributionChart } from "@/components/PityDistributionChart";
+import { matchBannerPhase } from "@/data/banners";
 import { localizeResourceType } from "@/data/items";
 import { formatMessage, type TranslationBundle } from "@/i18n";
 import type {
+  BannerSegmentStats,
   FiftyFiftyOutcome,
   LocaleCode,
   PoolConfig,
@@ -15,7 +19,7 @@ import type {
   ThemeMode,
 } from "@/types/gacha";
 
-echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([PieChart, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 const PAGE_SIZE = 25;
 
@@ -26,6 +30,7 @@ interface PoolDetailProps {
   theme: ThemeMode;
   t: TranslationBundle;
   iconMap: Record<string, string>;
+  onOpenShareCard?: () => void;
 }
 
 function outcomeLabel(outcome: FiftyFiftyOutcome | undefined, t: TranslationBundle): string | null {
@@ -68,13 +73,21 @@ function pityPillClass(pullsUsed: number, softStart: number): string {
   return "bg-rose-500/18 text-rose-700 dark:bg-rose-400/20 dark:text-rose-200";
 }
 
-export function PoolDetail({ stats, poolConfig, locale, theme, t, iconMap }: PoolDetailProps) {
+export function PoolDetail({
+  stats,
+  poolConfig,
+  locale,
+  theme,
+  t,
+  iconMap,
+  onOpenShareCard,
+}: PoolDetailProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<"all" | "5" | "4" | "3">("all");
+  const [selectedSegment, setSelectedSegment] = useState<BannerSegmentStats | null>(null);
   const [page, setPage] = useState(1);
 
   const rarityChartRef = useRef<HTMLDivElement>(null);
-  const pityChartRef = useRef<HTMLDivElement>(null);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -83,10 +96,18 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t, iconMap }: Poo
       if (rarityFilter !== "all" && String(rec.qualityLevel) !== rarityFilter) {
         return false;
       }
+      if (selectedSegment) {
+        if (selectedSegment.kind === "monthly") {
+          if (rec.time.slice(0, 7) !== selectedSegment.segmentId) return false;
+        } else {
+          const matched = matchBannerPhase(stats.poolId, rec.time);
+          if (!matched || matched.id !== selectedSegment.segmentId) return false;
+        }
+      }
       if (!q) return true;
       return rec.name.toLowerCase().includes(q);
     });
-  }, [stats.annotatedRecords, rarityFilter, searchQuery]);
+  }, [stats.annotatedRecords, stats.poolId, rarityFilter, searchQuery, selectedSegment]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -95,87 +116,48 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t, iconMap }: Poo
     return filteredRecords.slice(start, start + PAGE_SIZE);
   }, [filteredRecords, currentPage]);
 
-  // Render ECharts 6 charts
+  // Render ECharts 6 Rarity Pie Chart
   useEffect(() => {
+    const el = rarityChartRef.current;
+    if (!el) return undefined;
+
     const isDark = theme === "dark";
     const textColor = isDark ? "#a7b0c2" : "#5a6070";
-    const splitLineColor = isDark ? "#2a3142" : "#e5e2da";
 
-    const rarityInst = rarityChartRef.current ? echarts.init(rarityChartRef.current) : null;
-    const pityInst = pityChartRef.current ? echarts.init(pityChartRef.current) : null;
-
-    if (rarityInst) {
-      rarityInst.setOption({
-        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: {
-          bottom: 0,
-          textStyle: { color: textColor, fontSize: 12 },
-        },
-        series: [
-          {
-            type: "pie",
-            radius: ["48%", "74%"],
-            center: ["50%", "44%"],
-            avoidLabelOverlap: true,
-            itemStyle: {
-              borderRadius: 6,
-              borderWidth: 2,
-              borderColor: isDark ? "#171b24" : "#fff",
-            },
-            label: { show: false },
-            data: [
-              { value: stats.fiveStarCount, name: t.pool.star5, itemStyle: { color: "#d9a441" } },
-              { value: stats.fourStarCount, name: t.pool.star4, itemStyle: { color: "#8b5cf6" } },
-              { value: stats.threeStarCount, name: t.pool.star3, itemStyle: { color: "#64748b" } },
-            ],
+    const rarityInst = echarts.init(el);
+    rarityInst.setOption({
+      tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+      legend: {
+        bottom: 0,
+        textStyle: { color: textColor, fontSize: 12 },
+      },
+      series: [
+        {
+          type: "pie",
+          radius: ["48%", "74%"],
+          center: ["50%", "44%"],
+          avoidLabelOverlap: true,
+          itemStyle: {
+            borderRadius: 6,
+            borderWidth: 2,
+            borderColor: isDark ? "#171b24" : "#fff",
           },
-        ],
-      });
-    }
-
-    if (pityInst) {
-      pityInst.setOption({
-        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-        grid: { left: 36, right: 16, top: 20, bottom: 28 },
-        xAxis: {
-          type: "category",
-          data: stats.pityDistribution.map((b) => b.label),
-          axisLabel: { color: textColor, fontSize: 11 },
-          axisLine: { lineStyle: { color: splitLineColor } },
+          label: { show: false },
+          data: [
+            { value: stats.fiveStarCount, name: t.pool.star5, itemStyle: { color: "#d9a441" } },
+            { value: stats.fourStarCount, name: t.pool.star4, itemStyle: { color: "#8b5cf6" } },
+            { value: stats.threeStarCount, name: t.pool.star3, itemStyle: { color: "#64748b" } },
+          ],
         },
-        yAxis: {
-          type: "value",
-          minInterval: 1,
-          axisLabel: { color: textColor, fontSize: 11 },
-          splitLine: { lineStyle: { color: splitLineColor, type: "dashed" } },
-        },
-        series: [
-          {
-            type: "bar",
-            barMaxWidth: 28,
-            data: stats.pityDistribution.map((b) => ({
-              value: b.count,
-              itemStyle: {
-                borderRadius: [6, 6, 0, 0],
-                color:
-                  b.min >= stats.softPity5Start ? "#f43f5e" : b.max <= 30 ? "#10b981" : "#d9a441",
-              },
-            })),
-          },
-        ],
-      });
-    }
+      ],
+    });
 
-    const onResize = () => {
-      rarityInst?.resize();
-      pityInst?.resize();
-    };
-    window.addEventListener("resize", onResize);
+    const ro = new ResizeObserver(() => rarityInst.resize());
+    ro.observe(el);
 
     return () => {
-      window.removeEventListener("resize", onResize);
-      rarityInst?.dispose();
-      pityInst?.dispose();
+      ro.disconnect();
+      rarityInst.dispose();
     };
   }, [stats, theme, t]);
 
@@ -203,11 +185,23 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t, iconMap }: Poo
               </span>
             )}
           </div>
-          {stats.firstTime && stats.lastTime && (
-            <span className="text-xs text-[var(--text-muted)] tabular-nums">
-              {stats.firstTime.slice(0, 10)} ~ {stats.lastTime.slice(0, 10)}
-            </span>
-          )}
+          <div className="flex items-center gap-2.5">
+            {stats.firstTime && stats.lastTime && (
+              <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                {stats.firstTime.slice(0, 10)} ~ {stats.lastTime.slice(0, 10)}
+              </span>
+            )}
+            {onOpenShareCard && (
+              <button
+                type="button"
+                onClick={onOpenShareCard}
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/70 px-2.5 text-[11px] font-semibold text-[var(--text-primary)] transition hover:border-teal-600/50 hover:bg-teal-600/10 dark:hover:border-teal-400/50"
+              >
+                <ImageIcon size={13} className="text-teal-700 dark:text-teal-400" />
+                <span>{t.actions.exportShareCard}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Pity Bars */}
@@ -355,23 +349,56 @@ export function PoolDetail({ stats, poolConfig, locale, theme, t, iconMap }: Poo
           </h3>
           <div ref={rarityChartRef} className="h-56 w-full" />
         </div>
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-xs">
-          <h3 className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
-            {t.pool.pityDistribution}
-          </h3>
-          <div ref={pityChartRef} className="h-56 w-full" />
-        </div>
+        <PityDistributionChart
+          hits={stats.fiveStarHistory}
+          hardPity5={stats.hardPity5}
+          softPity5Start={stats.softPity5Start}
+          theme={theme}
+          t={t}
+        />
       </div>
+
+      {/* Banner / Rerun Phase Segmented Statistics */}
+      <BannerBreakdown
+        stats={stats}
+        locale={locale}
+        t={t}
+        iconMap={iconMap}
+        activeSegmentId={selectedSegment?.segmentId ?? null}
+        onSelectSegment={(seg) => {
+          setSelectedSegment(seg);
+          setPage(1);
+        }}
+      />
 
       {/* Pull History Table */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">
-            {t.pool.historyTitle}{" "}
-            <span className="font-normal text-[var(--text-muted)] tabular-nums">
-              ({filteredRecords.length})
-            </span>
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">
+              {t.pool.historyTitle}{" "}
+              <span className="font-normal text-[var(--text-muted)] tabular-nums">
+                ({filteredRecords.length})
+              </span>
+            </h3>
+            {selectedSegment && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSegment(null);
+                  setPage(1);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-teal-600/12 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 transition hover:bg-teal-600/20 dark:bg-teal-400/15 dark:text-teal-200"
+              >
+                <span>
+                  {formatMessage(t.pool.segmentFilterActive, {
+                    label: formatSegmentTitle(selectedSegment, t),
+                  })}
+                </span>
+                <X size={11} />
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search

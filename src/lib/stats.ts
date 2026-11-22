@@ -1,3 +1,4 @@
+import { matchBannerPhase } from "@/data/banners";
 import {
   CURRENCY_PER_PULL,
   getPoolConfig,
@@ -8,30 +9,68 @@ import type {
   AccountData,
   AccountOverviewStats,
   AnnotatedRecord,
+  BannerSegmentStats,
   FiftyFiftyOutcome,
   FiveStarHit,
   GachaRecord,
   PityBucket,
+  PitySummary,
   PoolConfig,
   PoolStats,
 } from "@/types/gacha";
 
 const STANDARD_SET = new Set<number>(WUWA_STANDARD_FIVE_STAR_CHAR_IDS);
 
-function buildPityBuckets(hardPity5: number, hits: FiveStarHit[]): PityBucket[] {
-  const bucketCount = Math.max(1, Math.ceil(hardPity5 / 10));
+export function buildPityBuckets(
+  hardPity5: number,
+  hits: readonly FiveStarHit[],
+  step = 10,
+): PityBucket[] {
+  const safeStep = Math.max(1, Math.floor(step));
+  const bucketCount = Math.max(1, Math.ceil(hardPity5 / safeStep));
   const buckets: PityBucket[] = [];
   for (let i = 0; i < bucketCount; i++) {
-    const min = i * 10 + 1;
-    const max = Math.min((i + 1) * 10, hardPity5);
+    const min = i * safeStep + 1;
+    const max = Math.min((i + 1) * safeStep, hardPity5);
     buckets.push({ label: `${min}-${max}`, min, max, count: 0 });
   }
   for (const hit of hits) {
-    const idx = Math.min(buckets.length - 1, Math.max(0, Math.floor((hit.pullsUsed - 1) / 10)));
+    const idx = Math.min(
+      buckets.length - 1,
+      Math.max(0, Math.floor((hit.pullsUsed - 1) / safeStep)),
+    );
     const target = buckets[idx];
     if (target) target.count += 1;
   }
   return buckets;
+}
+
+export function computePitySummary(hits: readonly FiveStarHit[]): PitySummary {
+  if (hits.length === 0) {
+    return { count: 0, min: null, median: null, max: null, avg: null };
+  }
+  const sorted = hits.map((h) => h.pullsUsed).toSorted((a, b) => a - b);
+  const sum = sorted.reduce((acc, v) => acc + v, 0);
+  const mid = Math.floor(sorted.length / 2);
+  const median =
+    sorted.length % 2 === 1
+      ? (sorted[mid] ?? null)
+      : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+  return {
+    count: sorted.length,
+    min: sorted[0] ?? null,
+    median,
+    max: sorted.at(-1) ?? null,
+    avg: sum / sorted.length,
+  };
+}
+
+export function maskUid(uid: string): string {
+  const trimmed = uid.trim();
+  if (trimmed.length <= 4) return "****";
+  const prefix = trimmed.slice(0, 3);
+  const suffix = trimmed.slice(-3);
+  return `${prefix}***${suffix}`;
 }
 
 export function computePoolStats(
@@ -236,4 +275,117 @@ export function computeAccountStats(account: AccountData): AccountOverviewStats 
     pools,
     orderedPoolIds,
   };
+}
+
+/**
+ * Computes segmented statistics for a pool by official banner / rerun phase (default)
+ * or by calendar month (`YYYY-MM`), preserving true cross-phase carried pity & 50/50 outcomes.
+ * Records outside the known phase schedule (e.g. future 4.x versions or standard pools)
+ * automatically fall back to clean monthly buckets.
+ */
+export function computePoolSegments(
+  stats: PoolStats,
+  mode: "phase" | "monthly" = "phase",
+): BannerSegmentStats[] {
+  const buckets = new Map<
+    string,
+    {
+      segmentId: string;
+      version?: string;
+      phase?: number;
+      kind: BannerSegmentStats["kind"];
+      startDate: string;
+      endDate: string;
+      featured: BannerSegmentStats["featured"];
+      totalPulls: number;
+      fiveStarCount: number;
+      fourStarCount: number;
+      threeStarCount: number;
+      fiveStarPullCost: number;
+      fiftyFiftyWins: number;
+      fiftyFiftyLosses: number;
+      fiveStarHits: FiveStarHit[];
+      firstTime: string;
+      lastTime: string;
+    }
+  >();
+
+  for (const rec of stats.annotatedRecords) {
+    const matched = mode === "phase" ? matchBannerPhase(stats.poolId, rec.time) : null;
+    const month = rec.time.slice(0, 7);
+    const safeMonth = /^\d{4}-\d{2}$/.test(month) ? month : "unknown";
+    const key = matched ? `phase:${matched.id}` : `month:${safeMonth}`;
+
+    let entry = buckets.get(key);
+    if (!entry) {
+      entry = {
+        segmentId: matched ? matched.id : safeMonth,
+        version: matched?.version,
+        phase: matched?.phase,
+        kind: matched ? matched.kind : "monthly",
+        startDate: matched ? matched.startDate : `${safeMonth}-01`,
+        endDate: matched ? matched.endDate : `${safeMonth}-31`,
+        featured: matched ? matched.featured : [],
+        totalPulls: 0,
+        fiveStarCount: 0,
+        fourStarCount: 0,
+        threeStarCount: 0,
+        fiveStarPullCost: 0,
+        fiftyFiftyWins: 0,
+        fiftyFiftyLosses: 0,
+        fiveStarHits: [],
+        firstTime: rec.time,
+        lastTime: rec.time,
+      };
+      buckets.set(key, entry);
+    }
+
+    entry.totalPulls += 1;
+    if (rec.time < entry.firstTime) entry.firstTime = rec.time;
+    if (rec.time > entry.lastTime) entry.lastTime = rec.time;
+
+    if (rec.qualityLevel >= 5) {
+      entry.fiveStarCount += 1;
+      entry.fiveStarPullCost += rec.pityIndex;
+      if (rec.outcome === "won") entry.fiftyFiftyWins += 1;
+      if (rec.outcome === "lost") entry.fiftyFiftyLosses += 1;
+      entry.fiveStarHits.push({
+        name: rec.name,
+        resourceId: rec.resourceId,
+        resourceType: rec.resourceType,
+        time: rec.time,
+        pullsUsed: rec.pityIndex,
+        outcome: rec.outcome ?? "na",
+        poolId: stats.poolId,
+      });
+    } else if (rec.qualityLevel === 4) {
+      entry.fourStarCount += 1;
+    } else {
+      entry.threeStarCount += 1;
+    }
+  }
+
+  return Array.from(buckets.values())
+    .map((entry) => ({
+      segmentId: entry.segmentId,
+      version: entry.version,
+      phase: entry.phase,
+      kind: entry.kind,
+      startDate: entry.startDate,
+      endDate: entry.endDate,
+      featured: entry.featured,
+      totalPulls: entry.totalPulls,
+      currencySpent: entry.totalPulls * CURRENCY_PER_PULL,
+      fiveStarCount: entry.fiveStarCount,
+      fourStarCount: entry.fourStarCount,
+      threeStarCount: entry.threeStarCount,
+      avgPullsPerFiveStar:
+        entry.fiveStarCount > 0 ? entry.fiveStarPullCost / entry.fiveStarCount : null,
+      fiftyFiftyWins: entry.fiftyFiftyWins,
+      fiftyFiftyLosses: entry.fiftyFiftyLosses,
+      fiveStarHits: entry.fiveStarHits,
+      firstTime: entry.firstTime,
+      lastTime: entry.lastTime,
+    }))
+    .toSorted((a, b) => b.lastTime.localeCompare(a.lastTime));
 }

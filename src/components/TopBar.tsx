@@ -1,34 +1,40 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArchiveRestore,
+  Check,
   ChevronDown,
   Download,
   FolderOpen,
+  Image as ImageIcon,
   Languages,
   Moon,
   Plus,
   RefreshCw,
+  Settings2,
   Sun,
-  Trash2,
   Upload,
+  Users,
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
-import { LOCALE_OPTIONS, type TranslationBundle } from "@/i18n";
+import { formatMessage, LOCALE_OPTIONS, type TranslationBundle } from "@/i18n";
 import type { AccountSummary, LocaleCode, ThemeMode } from "@/types/gacha";
 
 interface TopBarProps {
   accounts: AccountSummary[];
   activeUid: string | null;
+  backupCount: number;
   locale: LocaleCode;
   theme: ThemeMode;
   t: TranslationBundle;
   busy: boolean;
   onSelectAccount: (uid: string) => void;
-  onDeleteAccount: (uid: string) => void;
+  onOpenAccountManager: (tab: "accounts" | "backups") => void;
   onOpenFetch: () => void;
   onQuickRefresh: () => void;
   onExportExcel: () => void;
   onExportNativeJson: () => void;
   onExportWuwaTracker: () => void;
+  onOpenShareCard: () => void;
   onImportJson: () => void;
   onOpenDataFolder: () => void;
   onChangeLocale: (locale: LocaleCode) => void;
@@ -38,30 +44,37 @@ interface TopBarProps {
 export function TopBar({
   accounts,
   activeUid,
+  backupCount,
   locale,
   theme,
   t,
   busy,
   onSelectAccount,
-  onDeleteAccount,
+  onOpenAccountManager,
   onOpenFetch,
   onQuickRefresh,
   onExportExcel,
   onExportNativeJson,
   onExportWuwaTracker,
+  onOpenShareCard,
   onImportJson,
   onOpenDataFolder,
   onChangeLocale,
   onToggleTheme,
 }: TopBarProps) {
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [localeMenuOpen, setLocaleMenuOpen] = useState(false);
+  const accountWrapRef = useRef<HTMLDivElement>(null);
   const exportWrapRef = useRef<HTMLDivElement>(null);
   const localeWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClick = (ev: MouseEvent) => {
       if (!(ev.target instanceof Node)) return;
+      if (accountWrapRef.current && !accountWrapRef.current.contains(ev.target)) {
+        setAccountMenuOpen(false);
+      }
       if (exportWrapRef.current && !exportWrapRef.current.contains(ev.target)) {
         setExportMenuOpen(false);
       }
@@ -93,36 +106,121 @@ export function TopBar({
 
         {/* Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          {accounts.length > 0 && (
-            <div className="flex items-center gap-1">
-              <select
-                className="h-9 min-w-[195px] cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-xs font-medium text-[var(--text-primary)] outline-none focus:border-teal-600 dark:focus:border-teal-400 tabular-nums"
-                value={activeUid ?? ""}
-                disabled={busy}
-                onChange={(e) => {
-                  if (e.target.value) onSelectAccount(e.target.value);
-                }}
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.uid} value={acc.uid}>
-                    UID {acc.uid} ({acc.serverRegion === "cn" ? t.app.cnServer : t.app.globalServer}{" "}
-                    · {acc.totalPulls})
-                  </option>
-                ))}
-              </select>
-              {activeSummary && (
+          {/* Rich Multi-Account Switcher Popover */}
+          <div ref={accountWrapRef} className="relative">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setAccountMenuOpen((v) => !v)}
+              className="inline-flex h-9 min-w-[175px] max-w-[260px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Users size={14} className="shrink-0 text-teal-700 dark:text-teal-400" />
+                {activeSummary ? (
+                  <span className="truncate tabular-nums">
+                    {activeSummary.alias || `UID ${activeSummary.uid}`}
+                  </span>
+                ) : (
+                  <span className="truncate text-[var(--text-muted)]">{t.app.noAccount}</span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {activeSummary && (
+                  <span className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                    {activeSummary.serverRegion === "cn" ? t.app.cnServer : t.app.globalServer}
+                  </span>
+                )}
+                <ChevronDown size={13} className="text-[var(--text-muted)]" />
+              </div>
+            </button>
+
+            {accountMenuOpen && (
+              <div className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[285px] flex-col gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 shadow-xl">
+                {accounts.length > 0 ? (
+                  <div className="max-h-60 space-y-0.5 overflow-y-auto">
+                    {accounts.map((acc) => {
+                      const selected = acc.uid === activeUid;
+                      return (
+                        <button
+                          key={acc.uid}
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onSelectAccount(acc.uid);
+                          }}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                            selected
+                              ? "bg-teal-600/12 font-semibold text-teal-800 dark:bg-teal-400/15 dark:text-teal-200"
+                              : "text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate font-semibold">
+                                {acc.alias || `UID ${acc.uid}`}
+                              </span>
+                              <span className="shrink-0 rounded bg-[var(--surface-subtle)] px-1.5 py-0.2 text-[10px] font-medium text-[var(--text-secondary)]">
+                                {acc.serverRegion === "cn" ? t.app.cnServer : t.app.globalServer}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-[10.5px] text-[var(--text-muted)] tabular-nums">
+                              {acc.alias ? `UID ${acc.uid} · ` : ""}
+                              {formatMessage(t.accountsModal.pullsSummary, {
+                                pulls: acc.totalPulls,
+                                fiveStars: acc.fiveStarCount,
+                              })}
+                            </div>
+                          </div>
+                          {selected && (
+                            <Check
+                              size={14}
+                              className="shrink-0 text-teal-700 dark:text-teal-400"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="px-2.5 py-3 text-center text-xs text-[var(--text-muted)]">
+                    {t.app.noAccount}
+                  </div>
+                )}
+
+                <div className="my-0.5 border-t border-[var(--border-subtle)]" />
+
                 <button
                   type="button"
-                  disabled={busy}
-                  title={t.app.deleteAccount}
-                  onClick={() => onDeleteAccount(activeSummary.uid)}
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-transparent text-rose-600 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-rose-400"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    onOpenAccountManager("accounts");
+                  }}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--surface-subtle)]"
                 >
-                  <Trash2 size={15} />
+                  <Settings2 size={14} className="text-teal-700 dark:text-teal-400" />
+                  <span>{t.actions.manageAccounts}</span>
                 </button>
-              )}
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    onOpenAccountManager("backups");
+                  }}
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--surface-subtle)]"
+                >
+                  <span className="flex items-center gap-2">
+                    <ArchiveRestore size={14} className="text-amber-600 dark:text-amber-400" />
+                    <span>{t.accountsModal.tabBackups}</span>
+                  </span>
+                  {backupCount > 0 && (
+                    <span className="rounded-full bg-[var(--surface-subtle)] px-1.5 py-0.2 text-[10px] font-bold text-[var(--text-secondary)] tabular-nums">
+                      {backupCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -143,7 +241,7 @@ export function TopBar({
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw size={14} className={busy ? "animate-spin" : ""} />
-              <span className="hidden md:inline">{t.actions.refreshSaved}</span>
+              <span className="hidden lg:inline">{t.actions.refreshSaved}</span>
             </button>
           )}
 
@@ -160,7 +258,19 @@ export function TopBar({
                 <ChevronDown size={13} />
               </button>
               {exportMenuOpen && (
-                <div className="absolute right-0 top-[calc(100%+6px)] z-50 flex min-w-[220px] flex-col gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 shadow-lg">
+                <div className="absolute right-0 top-[calc(100%+6px)] z-50 flex min-w-[225px] flex-col gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      onOpenShareCard();
+                    }}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-teal-800 transition hover:bg-teal-600/10 dark:text-teal-300 dark:hover:bg-teal-400/10"
+                  >
+                    <ImageIcon size={14} />
+                    <span>{t.actions.exportShareCard}</span>
+                  </button>
+                  <div className="my-0.5 border-t border-[var(--border-subtle)]" />
                   <button
                     type="button"
                     onClick={() => {
@@ -204,7 +314,20 @@ export function TopBar({
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload size={14} />
-            <span className="hidden md:inline">{t.actions.import}</span>
+            <span className="hidden lg:inline">{t.actions.import}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            title={t.accountsModal.tabBackups}
+            onClick={() => onOpenAccountManager("backups")}
+            className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--text-secondary)] transition hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+          >
+            <ArchiveRestore size={16} />
+            {backupCount > 0 && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500" />
+            )}
           </button>
 
           <button

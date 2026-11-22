@@ -50,6 +50,7 @@ export interface AccountData {
 export interface AccountSummary {
   gameId: string;
   uid: string;
+  alias?: string;
   serverRegion: ServerRegion;
   totalPulls: number;
   fiveStarCount: number;
@@ -62,6 +63,7 @@ export interface AppConfig {
   currentUid: string | null;
   savedLogPaths: string[];
   savedUrls: Record<string, string>;
+  accountAliases?: Record<string, string>;
 }
 
 export interface SavedLogLocation {
@@ -117,6 +119,43 @@ export interface PityBucket {
   count: number;
 }
 
+export interface PitySummary {
+  count: number;
+  min: number | null;
+  median: number | null;
+  max: number | null;
+  avg: number | null;
+}
+
+export interface FeaturedPhaseUnit {
+  key: string;
+  zhName: string;
+  zhTwName?: string;
+  enName: string;
+  runNumber: number; // 1 = debut, 2 = 1st rerun, 3 = 2nd rerun...
+}
+
+export interface BannerSegmentStats {
+  segmentId: string;
+  version?: string;
+  phase?: number;
+  kind: "phase" | "collab" | "reverb" | "monthly";
+  startDate: string;
+  endDate: string;
+  featured: FeaturedPhaseUnit[];
+  totalPulls: number;
+  currencySpent: number;
+  fiveStarCount: number;
+  fourStarCount: number;
+  threeStarCount: number;
+  avgPullsPerFiveStar: number | null;
+  fiftyFiftyWins: number;
+  fiftyFiftyLosses: number;
+  fiveStarHits: FiveStarHit[];
+  firstTime: string;
+  lastTime: string;
+}
+
 export interface PoolStats {
   poolId: string;
   totalPulls: number;
@@ -168,10 +207,24 @@ export interface AccountOverviewStats {
   orderedPoolIds: string[];
 }
 
+export type BackupKind = "auto" | "manual" | "deleted";
+
+export interface BackupEntry {
+  filename: string;
+  uid: string;
+  serverRegion: ServerRegion;
+  kind: BackupKind;
+  createdAt: string;
+  sizeBytes: number;
+  totalPulls: number;
+  fiveStarCount: number;
+}
+
 export interface InitialStatePayload {
   config: AppConfig;
   accounts: AccountSummary[];
   activeAccount: AccountData | null;
+  backups: BackupEntry[];
   platform: string;
   appVersion: string;
 }
@@ -179,6 +232,14 @@ export interface InitialStatePayload {
 export interface DeleteAccountResponse {
   accounts: AccountSummary[];
   activeAccount: AccountData | null;
+  backups: BackupEntry[];
+}
+
+export interface RestoreBackupResponse {
+  restoredUid: string;
+  accounts: AccountSummary[];
+  activeAccount: AccountData | null;
+  backups: BackupEntry[];
 }
 
 export interface ExportFileResponse {

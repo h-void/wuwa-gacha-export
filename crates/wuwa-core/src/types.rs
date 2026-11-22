@@ -147,6 +147,8 @@ pub struct AccountData {
 pub struct AccountSummary {
     pub game_id: String,
     pub uid: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alias: Option<String>,
     pub server_region: ServerRegion,
     pub total_pulls: usize,
     pub five_star_count: usize,
@@ -164,6 +166,8 @@ pub struct AppConfig {
     pub saved_log_paths: Vec<String>,
     #[serde(default)]
     pub saved_urls: BTreeMap<String, String>,
+    #[serde(default)]
+    pub account_aliases: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,12 +350,35 @@ pub struct AccountOverviewStats {
     pub ordered_pool_ids: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BackupKind {
+    Auto,
+    Manual,
+    Deleted,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupEntry {
+    pub filename: String,
+    pub uid: String,
+    pub server_region: ServerRegion,
+    pub kind: BackupKind,
+    pub created_at: String,
+    pub size_bytes: u64,
+    pub total_pulls: usize,
+    pub five_star_count: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InitialStatePayload {
     pub config: AppConfig,
     pub accounts: Vec<AccountSummary>,
     pub active_account: Option<AccountData>,
+    #[serde(default)]
+    pub backups: Vec<BackupEntry>,
     pub platform: String,
     pub app_version: String,
 }
@@ -361,6 +388,17 @@ pub struct InitialStatePayload {
 pub struct DeleteAccountResponse {
     pub accounts: Vec<AccountSummary>,
     pub active_account: Option<AccountData>,
+    #[serde(default)]
+    pub backups: Vec<BackupEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreBackupResponse {
+    pub restored_uid: String,
+    pub accounts: Vec<AccountSummary>,
+    pub active_account: Option<AccountData>,
+    pub backups: Vec<BackupEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

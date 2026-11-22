@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
+import { matchBannerPhase, WUWA_BANNER_PHASES } from "@/data/banners";
 import { localizeResourceType } from "@/data/items";
 import { getPoolConfig, WUWA_POOLS } from "@/data/pools";
 import { formatMessage, LOCALE_OPTIONS, TRANSLATIONS } from "@/i18n";
-import { computeAccountStats, computePoolStats } from "@/lib/stats";
+import {
+  buildPityBuckets,
+  computeAccountStats,
+  computePoolSegments,
+  computePoolStats,
+  computePitySummary,
+  maskUid,
+} from "@/lib/stats";
 import type { AccountData, GachaRecord, LocaleCode } from "@/types/gacha";
 
 const ALL_LOCALES: LocaleCode[] = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"];
+
+function collectKeys(obj: object, prefix = ""): string[] {
+  const keys: string[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const full = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      keys.push(...collectKeys(v, full));
+    } else {
+      keys.push(full);
+    }
+  }
+  return keys.toSorted();
+}
 
 function makeRec(
   time: string,
@@ -26,13 +47,15 @@ function makeRec(
 }
 
 describe("5-language i18n & pool localization", () => {
-  it("provides complete translations for all 5 supported locales", () => {
+  it("provides complete translations with identical keys for all 5 supported locales", () => {
     expect(LOCALE_OPTIONS.map((o) => o.code)).toEqual(ALL_LOCALES);
+    const baseKeys = collectKeys(TRANSLATIONS["zh-CN"]);
     for (const locale of ALL_LOCALES) {
       const bundle = TRANSLATIONS[locale];
+      expect(collectKeys(bundle)).toEqual(baseKeys);
       expect(bundle.app.title.length).toBeGreaterThan(0);
-      expect(bundle.fetchModal.title.length).toBeGreaterThan(0);
-      expect(bundle.empty.title.length).toBeGreaterThan(0);
+      expect(bundle.accountsModal.title.length).toBeGreaterThan(0);
+      expect(bundle.shareCard.title.length).toBeGreaterThan(0);
     }
     expect(formatMessage(TRANSLATIONS["ja-JP"].overview.activePools, { count: 4 })).toBe(
       "4 種類の集音を記録",
@@ -99,5 +122,95 @@ describe("Frontend convene statistics parity", () => {
     expect(overview.currencySpent).toBe(320);
     expect(overview.orderedPoolIds).toEqual(["1", "5"]);
     expect(overview.pools["5"]?.hardPity5).toBe(50);
+  });
+});
+
+describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
+  it("tracks debut vs rerun numbers accurately across v1.0–v3.8", () => {
+    expect(WUWA_BANNER_PHASES.length).toBeGreaterThanOrEqual(45);
+    const v1p1 = matchBannerPhase("1", "2024-05-25 12:00:00");
+    expect(v1p1?.id).toBe("1.0-p1");
+    expect(v1p1?.featured[0]?.runNumber).toBe(1);
+
+    const v38p1 = matchBannerPhase("1", "2026-11-15 12:00:00");
+    expect(v38p1?.id).toBe("3.8-p1");
+    expect(v38p1?.featured.find((u) => u.key === "lily")?.runNumber).toBe(1);
+    expect(v38p1?.featured.find((u) => u.key === "qiuyuan")?.runNumber).toBe(3);
+
+    const collab = matchBannerPhase("10", "2026-06-15 10:00:00");
+    expect(collab?.kind).toBe("collab");
+    expect(collab?.featured.map((u) => u.key)).toEqual(["lucy", "rebecca"]);
+
+    const reverb = matchBannerPhase("12", "2026-11-20 10:00:00");
+    expect(reverb?.kind).toBe("reverb");
+    expect(reverb?.id).toBe("3.8-reverb");
+  });
+
+  it("segments pulls by banner phase while preserving cross-phase pity and falling back to month for future versions", () => {
+    const newestFirst: GachaRecord[] = [
+      // Future unscheduled patch -> monthly fallback
+      makeRec("2027-02-10 10:00:00", 9999, 5, "FutureHero", "1"),
+      // v3.8 P1 (hits 5★ on 3rd pull carried from v3.7 P2!)
+      makeRec("2026-11-15 12:00:00", 1299, 5, "莉莉", "1"),
+      makeRec("2026-11-15 11:59:00", 21010013, 3, "远行者长刃", "1"),
+      // v3.7 P2 (1 pull building pity)
+      makeRec("2026-10-25 10:00:00", 21010013, 3, "远行者长刃", "1"),
+    ];
+    const stats = computePoolStats(newestFirst, getPoolConfig("1"));
+    const segments = computePoolSegments(stats, "phase");
+
+    expect(segments).toHaveLength(3);
+    expect(segments[0]?.kind).toBe("monthly");
+    expect(segments[0]?.segmentId).toBe("2027-02");
+    expect(segments[1]?.segmentId).toBe("3.8-p1");
+    expect(segments[1]?.totalPulls).toBe(2);
+    expect(segments[1]?.fiveStarHits[0]?.pullsUsed).toBe(3); // carried from 3.7-p2
+    expect(segments[2]?.segmentId).toBe("3.7-p2");
+    expect(segments[2]?.totalPulls).toBe(1);
+    expect(segments[2]?.fiveStarCount).toBe(0);
+  });
+
+  it("computes 5-pull/10-pull buckets, pity summary stats, and masked UID", () => {
+    const hits = [
+      {
+        name: "A",
+        resourceId: 1,
+        resourceType: "角色",
+        time: "2026-05-01 10:00:00",
+        pullsUsed: 12,
+        outcome: "won" as const,
+        poolId: "1",
+      },
+      {
+        name: "B",
+        resourceId: 2,
+        resourceType: "角色",
+        time: "2026-05-02 10:00:00",
+        pullsUsed: 68,
+        outcome: "lost" as const,
+        poolId: "1",
+      },
+      {
+        name: "C",
+        resourceId: 3,
+        resourceType: "角色",
+        time: "2026-05-03 10:00:00",
+        pullsUsed: 74,
+        outcome: "guaranteed" as const,
+        poolId: "1",
+      },
+    ];
+
+    expect(buildPityBuckets(80, hits, 5)).toHaveLength(16);
+    const summary = computePitySummary(hits);
+    expect(summary).toEqual({
+      count: 3,
+      min: 12,
+      median: 68,
+      max: 74,
+      avg: (12 + 68 + 74) / 3,
+    });
+    expect(maskUid("106485288")).toBe("106***288");
+    expect(maskUid("1234")).toBe("****");
   });
 });

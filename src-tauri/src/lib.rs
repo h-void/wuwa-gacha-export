@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use chrono::{Local, SecondsFormat, Utc};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -21,9 +23,9 @@ use wuwa_core::log_locator::{locate_client_logs, read_log_buffer_safely};
 use wuwa_core::merge::merge_incremental_records;
 use wuwa_core::storage::LocalStorage;
 use wuwa_core::types::{
-    AccountData, AppConfig, DeleteAccountResponse, ExportFileResponse, FetchPhase,
-    FetchProgressEvent, FetchResult, ImportResult, InitialStatePayload, LocaleCode,
-    SavedLogLocation, SettingsPatch,
+    AccountData, AccountSummary, AppConfig, BackupEntry, DeleteAccountResponse, ExportFileResponse,
+    FetchPhase, FetchProgressEvent, FetchResult, ImportResult, InitialStatePayload, LocaleCode,
+    RestoreBackupResponse, SavedLogLocation, SettingsPatch,
 };
 
 struct AppState {
@@ -132,7 +134,9 @@ async fn run_wuwa_sync_with_url(
     };
 
     state.storage.save_account(&next_account)?;
-    state.storage.save_account_url(&cred.player_id, &cred.raw_url)?;
+    state
+        .storage
+        .save_account_url(&cred.player_id, &cred.raw_url)?;
 
     emit_progress(
         app,
@@ -154,9 +158,13 @@ async fn run_wuwa_sync_with_url(
 }
 
 #[tauri::command]
-fn get_initial_state(app: AppHandle, state: State<'_, AppState>) -> Result<InitialStatePayload, String> {
+fn get_initial_state(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<InitialStatePayload, String> {
     let config = state.storage.load_config()?;
     let accounts = state.storage.list_accounts()?;
+    let backups = state.storage.list_backups()?;
     let active_uid = config
         .current_uid
         .clone()
@@ -170,6 +178,7 @@ fn get_initial_state(app: AppHandle, state: State<'_, AppState>) -> Result<Initi
         config,
         accounts,
         active_account,
+        backups,
         platform: std::env::consts::OS.to_string(),
         app_version: app.package_info().version.to_string(),
     })
@@ -187,9 +196,23 @@ fn select_account(uid: String, state: State<'_, AppState>) -> Result<Option<Acco
 }
 
 #[tauri::command]
-fn delete_account(uid: String, state: State<'_, AppState>) -> Result<DeleteAccountResponse, String> {
+fn set_account_alias(
+    uid: String,
+    alias: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<AccountSummary>, String> {
+    state.storage.set_account_alias(&uid, alias)?;
+    state.storage.list_accounts()
+}
+
+#[tauri::command]
+fn delete_account(
+    uid: String,
+    state: State<'_, AppState>,
+) -> Result<DeleteAccountResponse, String> {
     state.storage.delete_account(&uid)?;
     let accounts = state.storage.list_accounts()?;
+    let backups = state.storage.list_backups()?;
     let active_account = match accounts.first() {
         Some(first) => state.storage.load_account(&first.uid)?,
         None => None,
@@ -197,7 +220,50 @@ fn delete_account(uid: String, state: State<'_, AppState>) -> Result<DeleteAccou
     Ok(DeleteAccountResponse {
         accounts,
         active_account,
+        backups,
     })
+}
+
+#[tauri::command]
+fn list_backups(state: State<'_, AppState>) -> Result<Vec<BackupEntry>, String> {
+    state.storage.list_backups()
+}
+
+#[tauri::command]
+fn create_manual_backup(
+    uid: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<BackupEntry>, String> {
+    state.storage.create_manual_backup(&uid)?;
+    state.storage.list_backups()
+}
+
+#[tauri::command]
+fn restore_backup(
+    filename: String,
+    state: State<'_, AppState>,
+) -> Result<RestoreBackupResponse, String> {
+    let locale = current_locale(&state.storage);
+    let msgs = backend_messages(locale);
+    let restored = state
+        .storage
+        .restore_backup(&filename)
+        .map_err(|_| msgs.invalid_backup_file.to_string())?;
+    let restored_uid = restored.uid.clone();
+    let accounts = state.storage.list_accounts()?;
+    let backups = state.storage.list_backups()?;
+    Ok(RestoreBackupResponse {
+        restored_uid,
+        accounts,
+        active_account: Some(restored),
+        backups,
+    })
+}
+
+#[tauri::command]
+fn delete_backup(filename: String, state: State<'_, AppState>) -> Result<Vec<BackupEntry>, String> {
+    state.storage.delete_backup(&filename)?;
+    state.storage.list_backups()
 }
 
 #[tauri::command]
@@ -209,7 +275,10 @@ async fn detect_logs(state: State<'_, AppState>) -> Result<Vec<SavedLogLocation>
 }
 
 #[tauri::command]
-async fn pick_log_file(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+async fn pick_log_file(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, String> {
     let locale = current_locale(&state.storage);
     let msgs = backend_messages(locale);
     let (tx, rx) = oneshot::channel();
@@ -264,10 +333,9 @@ async fn fetch_from_log(
             }
             None => {
                 let saved = state.storage.load_config()?.saved_log_paths;
-                let candidates =
-                    tokio::task::spawn_blocking(move || locate_client_logs(&saved))
-                        .await
-                        .map_err(|e| e.to_string())?;
+                let candidates = tokio::task::spawn_blocking(move || locate_client_logs(&saved))
+                    .await
+                    .map_err(|e| e.to_string())?;
                 let first = candidates
                     .first()
                     .ok_or_else(|| msgs.no_log_found.to_string())?;
@@ -343,9 +411,13 @@ async fn fetch_from_cloud(
         );
 
         let profile_dir = state.storage.base_dir().join("cloud-wuwa-profile");
-        let url =
-            cloud_capture::capture_convene_url_from_cloud(&app, profile_dir, locale, &mut cancel_rx)
-                .await?;
+        let url = cloud_capture::capture_convene_url_from_cloud(
+            &app,
+            profile_dir,
+            locale,
+            &mut cancel_rx,
+        )
+        .await?;
 
         run_wuwa_sync_with_url(&app, &state, &url, cancel_rx).await
     }
@@ -464,7 +536,8 @@ async fn export_native_json(
     };
     let target_path = target.into_path().map_err(|e| e.to_string())?;
 
-    let bundle = create_native_backup_bundle(vec![account], &app.package_info().version.to_string());
+    let bundle =
+        create_native_backup_bundle(vec![account], &app.package_info().version.to_string());
     let json = serde_json::to_string_pretty(&bundle).map_err(|e| e.to_string())?;
     tokio::fs::write(&target_path, json)
         .await
@@ -574,6 +647,62 @@ async fn get_item_icons(
     Ok(state.icon_cache.get_item_icons(&items).await)
 }
 
+#[tauri::command]
+async fn save_share_image(
+    png_base64: String,
+    default_name: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<ExportFileResponse>, String> {
+    let locale = current_locale(&state.storage);
+    let msgs = backend_messages(locale);
+    let encoded = png_base64
+        .trim()
+        .strip_prefix("data:image/png;base64,")
+        .unwrap_or(png_base64.trim());
+    let bytes = STANDARD
+        .decode(encoded)
+        .map_err(|_| msgs.invalid_image_data.to_string())?;
+    if bytes.len() < 8 || &bytes[0..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err(msgs.invalid_image_data.to_string());
+    }
+
+    let safe_name = if default_name.trim().is_empty() {
+        format!("wuwa-share-{}.png", file_timestamp())
+    } else if default_name.ends_with(".png") {
+        default_name
+    } else {
+        format!("{default_name}.png")
+    };
+
+    let (tx, rx) = oneshot::channel();
+    let mut builder = app
+        .dialog()
+        .file()
+        .set_title(msgs.save_image_title)
+        .set_file_name(&safe_name)
+        .add_filter("PNG Image", &["png"]);
+    if let Ok(dl) = app.path().download_dir() {
+        builder = builder.set_directory(dl);
+    }
+    builder.save_file(move |picked| {
+        let _ = tx.send(picked);
+    });
+
+    let Some(target) = rx.await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let target_path = target.into_path().map_err(|e| e.to_string())?;
+
+    tokio::fs::write(&target_path, bytes)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    Ok(Some(ExportFileResponse {
+        file_path: target_path.to_string_lossy().into_owned(),
+    }))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -599,7 +728,12 @@ pub fn run() {
             get_initial_state,
             update_settings,
             select_account,
+            set_account_alias,
             delete_account,
+            list_backups,
+            create_manual_backup,
+            restore_backup,
+            delete_backup,
             detect_logs,
             pick_log_file,
             fetch_from_log,
@@ -610,6 +744,7 @@ pub fn run() {
             export_excel,
             export_native_json,
             export_wuwa_tracker_json,
+            save_share_image,
             import_json_file,
             import_json_path,
             open_data_folder,

@@ -45,13 +45,7 @@ mod tests {
     const SAMPLE_CN_URL: &str = "https://aki-gm-resources.aki-game.com/aki/gacha/index.html#/record?svr_id=76402e5b20be2c39f095a152090afddc&player_id=106485288&lang=zh-Hans&gacha_id=100020&gacha_type=1&svr_area=cn&record_id=d005be7f62c13f7aa7728b1234567890&resources_id=6b7f3668e503425f92f6482b12345678";
     const SAMPLE_GLOBAL_URL: &str = "https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?svr_id=591d6af3a3090d8ea00d8f86cf6d7501&player_id=501234567&lang=en&gacha_id=100020&gacha_type=1&svr_area=global&record_id=abcdef0123456789abcdef0123456789&resources_id=99887766554433221100aabbccddeeff";
 
-    fn rec(
-        time: &str,
-        resource_id: i64,
-        quality_level: u8,
-        name: &str,
-        pool: &str,
-    ) -> GachaRecord {
+    fn rec(time: &str, resource_id: i64, quality_level: u8, name: &str, pool: &str) -> GachaRecord {
         GachaRecord {
             card_pool_type: pool.to_string(),
             resource_id,
@@ -147,7 +141,13 @@ mod tests {
         let fresh_en = vec![
             rec("2025-10-02 10:00:00", 1211, 5, "Denia", "1"),
             rec("2025-10-01 10:00:00", 1503, 5, "Verina", "1"),
-            rec("2025-10-01 10:00:00", 21010013, 3, "Broadblade of Voyager", "1"),
+            rec(
+                "2025-10-01 10:00:00",
+                21010013,
+                3,
+                "Broadblade of Voyager",
+                "1",
+            ),
         ];
         let aligned = merge_incremental_records(&fresh_en, &existing_zh);
         assert_eq!(aligned.added_count, 1);
@@ -343,9 +343,18 @@ mod tests {
         assert_eq!(parse_locale_tag("ko_KR"), LocaleCode::KoKr);
         assert_eq!(parse_locale_tag("fr-FR"), LocaleCode::EnUs);
 
-        assert_eq!(localize_resource_type(1503, "角色", LocaleCode::JaJp), "共鳴者");
-        assert_eq!(localize_resource_type(1503, "Resonators", LocaleCode::KoKr), "공명자");
-        assert_eq!(localize_resource_type(21010013, "武器", LocaleCode::EnUs), "Weapon");
+        assert_eq!(
+            localize_resource_type(1503, "角色", LocaleCode::JaJp),
+            "共鳴者"
+        );
+        assert_eq!(
+            localize_resource_type(1503, "Resonators", LocaleCode::KoKr),
+            "공명자"
+        );
+        assert_eq!(
+            localize_resource_type(21010013, "武器", LocaleCode::EnUs),
+            "Weapon"
+        );
     }
 
     #[test]
@@ -469,7 +478,11 @@ mod tests {
         assert_eq!(detect_image_format(fake_png), Some(("image/png", "png")));
         assert_eq!(detect_image_format(fake_webp), Some(("image/webp", "webp")));
         assert_eq!(detect_image_format(html_404), None);
-        assert!(bytes_to_data_uri(fake_png).unwrap().starts_with("data:image/png;base64,"));
+        assert!(
+            bytes_to_data_uri(fake_png)
+                .unwrap()
+                .starts_with("data:image/png;base64,")
+        );
         assert!(bytes_to_data_uri(html_404).is_none());
 
         // Disk cache write/read + corrupt HTML cleanup
@@ -480,12 +493,106 @@ mod tests {
 
         let written = cache.write_cached_icon_bytes(1503, fake_webp).unwrap();
         assert!(written.starts_with("data:image/webp;base64,"));
-        assert_eq!(cache.read_cached_icon_data_uri(1503).as_deref(), Some(written.as_str()));
+        assert_eq!(
+            cache.read_cached_icon_data_uri(1503).as_deref(),
+            Some(written.as_str())
+        );
 
         // Corrupted HTML file dropped into cache should be rejected & evicted
         let bad_path = cache.cache_dir().join("1404.png");
         std::fs::write(&bad_path, html_404).unwrap();
         assert!(cache.read_cached_icon_data_uri(1404).is_none());
         assert!(!bad_path.exists());
+    }
+
+    #[test]
+    fn storage_supports_aliases_rolling_backups_manual_snapshots_and_one_click_restore() {
+        use crate::types::BackupKind;
+
+        let tmp = TempDir::new().unwrap();
+        let storage = LocalStorage::new(tmp.path());
+
+        let mut pools_v1 = BTreeMap::new();
+        pools_v1.insert(
+            "1".to_string(),
+            vec![rec("2026-05-01 10:00:00", 1503, 5, "维里奈", "1")],
+        );
+        let acc_v1 = AccountData {
+            schema_version: 1,
+            game_id: "wuwa".to_string(),
+            uid: "106485288".to_string(),
+            server_region: ServerRegion::Cn,
+            lang: "zh-Hans".to_string(),
+            updated_at: "2026-05-01T10:00:00.000Z".to_string(),
+            pools: pools_v1,
+        };
+        storage.save_account(&acc_v1).unwrap();
+        assert!(storage.list_backups().unwrap().is_empty());
+
+        // Set and verify account alias
+        storage
+            .set_account_alias("106485288", Some("国服大号".to_string()))
+            .unwrap();
+        let summaries = storage.list_accounts().unwrap();
+        assert_eq!(summaries.len(), 1);
+        assert_eq!(summaries[0].alias.as_deref(), Some("国服大号"));
+
+        // Manual snapshot
+        let manual = storage.create_manual_backup("106485288").unwrap();
+        assert_eq!(manual.kind, BackupKind::Manual);
+        assert_eq!(manual.total_pulls, 1);
+        assert_eq!(manual.five_star_count, 1);
+
+        // Overwriting creates a rolling auto pre-write backup
+        let mut acc_v2 = acc_v1.clone();
+        acc_v2
+            .pools
+            .get_mut("1")
+            .unwrap()
+            .insert(0, rec("2026-05-02 10:00:00", 1211, 5, "达妮娅", "1"));
+        acc_v2.updated_at = "2026-05-02T10:00:00.000Z".to_string();
+        storage.save_account(&acc_v2).unwrap();
+
+        let backups_after_save = storage.list_backups().unwrap();
+        assert!(
+            backups_after_save
+                .iter()
+                .any(|b| b.kind == BackupKind::Auto && b.total_pulls == 1)
+        );
+        assert!(
+            backups_after_save
+                .iter()
+                .any(|b| b.kind == BackupKind::Manual && b.total_pulls == 1)
+        );
+
+        // Delete creates a deleted backup snapshot
+        storage.delete_account("106485288").unwrap();
+        assert!(storage.list_accounts().unwrap().is_empty());
+        let backups_after_delete = storage.list_backups().unwrap();
+        let deleted_entry = backups_after_delete
+            .iter()
+            .find(|b| b.kind == BackupKind::Deleted)
+            .expect("deleted backup should exist");
+        assert_eq!(deleted_entry.total_pulls, 2);
+
+        // Path traversal must be rejected
+        assert!(storage.restore_backup("../config.json").is_err());
+        assert!(storage.delete_backup("../config.json").is_err());
+
+        // One-click restore brings back the deleted account with all 2 pulls
+        let restored = storage.restore_backup(&deleted_entry.filename).unwrap();
+        assert_eq!(restored.uid, "106485288");
+        assert_eq!(restored.pools["1"].len(), 2);
+        assert_eq!(storage.list_accounts().unwrap().len(), 1);
+
+        // Delete a single backup cleanly
+        storage.delete_backup(&manual.filename).unwrap();
+        assert!(
+            !storage
+                .list_backups()
+                .unwrap()
+                .iter()
+                .any(|b| b.filename == manual.filename)
+        );
     }
 }
