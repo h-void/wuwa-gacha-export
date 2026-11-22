@@ -89,7 +89,7 @@ export function PityDistributionChart({
           ].join("");
         },
       },
-      grid: { left: 34, right: 14, top: 26, bottom: 28 },
+      grid: { left: 34, right: 14, top: 34, bottom: 28 },
       xAxis: {
         type: "category",
         data: buckets.map((b) => b.label),
@@ -103,6 +103,7 @@ export function PityDistributionChart({
       yAxis: {
         type: "value",
         minInterval: 1,
+        max: (v: { max: number }) => Math.max(2, v.max + 1),
         axisLabel: { color: textColor, fontSize: 11 },
         splitLine: { lineStyle: { color: splitLineColor, type: "dashed" } },
       },
@@ -129,7 +130,8 @@ export function PityDistributionChart({
                   lineStyle: { color: "#f43f5e", type: "dashed", width: 1.2, opacity: 0.7 },
                   label: {
                     show: true,
-                    position: "insideEndTop",
+                    position: "end",
+                    distance: 4,
                     formatter: formatMessage(t.pool.pitySoftMarker, { soft: softPity5Start }),
                     color: isDark ? "#fda4af" : "#be123c",
                     fontSize: 10,

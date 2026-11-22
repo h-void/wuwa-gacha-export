@@ -395,7 +395,7 @@ function drawPityBarChartCanvas(
     const b = buckets[i];
     if (!b) continue;
     const bx = chartX + i * slotW + (slotW - barW) / 2;
-    const bh = b.count > 0 ? Math.max(6, (b.count / maxCount) * chartH) : 0;
+    const bh = b.count > 0 ? Math.max(6, (b.count / maxCount) * (chartH - 18)) : 0;
     const by = chartY + chartH - bh;
 
     if (bh > 0) {
@@ -423,13 +423,13 @@ function drawPityBarChartCanvas(
     (b) => stats.softPity5Start >= b.min && stats.softPity5Start <= b.max,
   );
   if (softIdx >= 0) {
-    const sx = chartX + softIdx * slotW + slotW / 2;
+    const sx = chartX + softIdx * slotW;
     ctx.save();
     ctx.strokeStyle = palette.rose;
     ctx.lineWidth = 1.25;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(sx, chartY - 6);
+    ctx.moveTo(sx, chartY - 4);
     ctx.lineTo(sx, chartY + chartH);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -440,7 +440,7 @@ function drawPityBarChartCanvas(
     ctx.fillText(
       formatMessage(t.pool.pitySoftMarker, { soft: stats.softPity5Start }),
       sx,
-      chartY - 8,
+      chartY - 6,
     );
     ctx.restore();
   }
