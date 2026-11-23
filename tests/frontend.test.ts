@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { matchBannerPhase, WUWA_BANNER_PHASES } from "@/data/banners";
+import {
+  applyConveneMetadata,
+  formatFeaturedUnitName,
+  matchBannerPhase,
+  resetConveneMetadata,
+  WUWA_BANNER_PHASES,
+} from "@/data/banners";
 import { localizeResourceType } from "@/data/items";
-import { getPoolConfig, WUWA_POOLS } from "@/data/pools";
+import { applyPoolMetadata, getPoolConfig, resetPoolMetadata, WUWA_POOLS } from "@/data/pools";
 import { formatMessage, LOCALE_OPTIONS, TRANSLATIONS } from "@/i18n";
 import {
   buildPityBuckets,
@@ -212,5 +218,91 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
     });
     expect(maskUid("106485288")).toBe("106***288");
     expect(maskUid("1234")).toBe("****");
+  });
+
+  it("supports runtime hot-updating of future v4.0 banners, 5-locale resonator names, extra pools, and standard 5★ IDs", () => {
+    try {
+      // Bundled Nanoka-enriched metadata already provides JA & KO resonator names
+      const jiyanUnit = matchBannerPhase("1", "2024-05-25 12:00:00")?.featured[0];
+      expect(jiyanUnit).toBeDefined();
+      if (jiyanUnit) {
+        expect(formatFeaturedUnitName(jiyanUnit, "ja-JP")).toBe("忌炎");
+        expect(formatFeaturedUnitName(jiyanUnit, "ko-KR")).toBe("기염");
+      }
+
+      applyConveneMetadata({
+        resonators: {
+          future_star: {
+            zh: "星海共鸣者",
+            zhTw: "星海共鳴者",
+            en: "Starlight Resonator",
+            ja: "星海の共鳴者",
+            ko: "별바다 공명자",
+            resourceId: 1998,
+          },
+        },
+        phases: [
+          {
+            id: "4.0-p1",
+            version: "4.0",
+            phase: 1,
+            kind: "phase",
+            poolIds: ["1", "2", "14"],
+            startDate: "2027-01-01",
+            endDate: "2027-01-21",
+            featuredKeys: ["future_star"],
+          },
+        ],
+      });
+      applyPoolMetadata(
+        [1104, 1203, 1301, 1405, 1503, 1999],
+        [
+          {
+            id: "14",
+            numericId: 14,
+            names: {
+              "zh-CN": "周年限定唤取",
+              "zh-TW": "週年限定喚取",
+              "en-US": "Anniversary Convene",
+              "ja-JP": "周年集音",
+              "ko-KR": "주년 튜닝",
+            },
+            shortNames: {
+              "zh-CN": "周年限定",
+              "zh-TW": "週年限定",
+              "en-US": "Anniversary",
+              "ja-JP": "周年",
+              "ko-KR": "주년",
+            },
+            hardPity5: 80,
+            softPity5Start: 66,
+            hardPity4: 10,
+            hasFiftyFifty: true,
+            category: "featured",
+          },
+        ],
+      );
+
+      const matched = matchBannerPhase("14", "2027-01-10 12:00:00");
+      expect(matched?.id).toBe("4.0-p1");
+      const futureUnit = matched?.featured[0];
+      expect(futureUnit).toBeDefined();
+      if (futureUnit) {
+        expect(formatFeaturedUnitName(futureUnit, "ja-JP")).toBe("星海の共鳴者");
+        expect(formatFeaturedUnitName(futureUnit, "ko-KR")).toBe("별바다 공명자");
+      }
+      expect(getPoolConfig("14").names["en-US"]).toBe("Anniversary Convene");
+
+      // New hot-updated standard 5★ ID (1999) is recognized as a 50/50 loss
+      const stats = computePoolStats(
+        [makeRec("2027-01-10 12:00:00", 1999, 5, "NewStandard", "14")],
+        getPoolConfig("14"),
+      );
+      expect(stats.fiftyFiftyLosses).toBe(1);
+      expect(stats.isNextGuaranteed).toBe(true);
+    } finally {
+      resetConveneMetadata();
+      resetPoolMetadata();
+    }
   });
 });

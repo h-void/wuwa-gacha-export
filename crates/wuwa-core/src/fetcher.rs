@@ -117,9 +117,26 @@ async fn wait_until_cancelled(cancel_rx: &mut watch::Receiver<bool>) {
     }
 }
 
-/// Fetches all 13 Wuthering Waves convene pools sequentially with polite rate limiting.
+/// Fetches all built-in Wuthering Waves convene pools sequentially with polite rate limiting.
 pub async fn fetch_all_wuwa_pools<F>(
     cred: &ConveneCredential,
+    locale: LocaleCode,
+    rate_limit_ms: u64,
+    cancel_rx: &mut watch::Receiver<bool>,
+    on_progress: F,
+) -> Result<BTreeMap<String, Vec<GachaRecord>>, String>
+where
+    F: FnMut(FetchProgressEvent),
+{
+    let pools = wuwa_pools();
+    fetch_all_wuwa_pools_with_config(cred, &pools, locale, rate_limit_ms, cancel_rx, on_progress)
+        .await
+}
+
+/// Fetches the provided Wuthering Waves convene pool list sequentially with polite rate limiting.
+pub async fn fetch_all_wuwa_pools_with_config<F>(
+    cred: &ConveneCredential,
+    pools: &[crate::types::PoolConfig],
     locale: LocaleCode,
     rate_limit_ms: u64,
     cancel_rx: &mut watch::Receiver<bool>,
@@ -133,7 +150,6 @@ where
         .build()
         .map_err(|e| e.to_string())?;
 
-    let pools = wuwa_pools();
     let total = pools.len();
     let mut results = BTreeMap::new();
 

@@ -1,9 +1,8 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 use chrono::{DateTime, Duration, NaiveDateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::config::wuwa_pools;
 use crate::i18n::msg_invalid_timestamp;
 use crate::merge::synthetic_resource_id_for_name;
 use crate::types::{AccountData, GachaRecord, LocaleCode, ServerRegion};
@@ -93,8 +92,6 @@ pub fn parse_wuwa_tracker_json(
         ServerRegion::Global
     };
 
-    let known_pool_ids: HashSet<String> = wuwa_pools().into_iter().map(|p| p.id).collect();
-
     let mut name_to_id: HashMap<&str, i64> = HashMap::new();
     for item in &raw.pulls {
         if let Some(id) = item.resource_id
@@ -108,10 +105,10 @@ pub fn parse_wuwa_tracker_json(
     let mut pools: BTreeMap<String, Vec<GachaRecord>> = BTreeMap::new();
 
     for item in &raw.pulls {
-        let pool_key = item.card_pool_type.to_string();
-        if !known_pool_ids.contains(&pool_key) {
+        if item.card_pool_type == 0 {
             continue;
         }
+        let pool_key = item.card_pool_type.to_string();
 
         let resource_id = match item.resource_id {
             Some(id) if id > 0 => id,

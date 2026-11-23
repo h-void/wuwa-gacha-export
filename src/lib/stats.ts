@@ -2,8 +2,8 @@ import { matchBannerPhase } from "@/data/banners";
 import {
   CURRENCY_PER_PULL,
   getPoolConfig,
-  WUWA_POOL_ORDER,
-  WUWA_STANDARD_FIVE_STAR_CHAR_IDS,
+  getPoolOrder,
+  getStandardFiveStarCharIds,
 } from "@/data/pools";
 import type {
   AccountData,
@@ -18,8 +18,6 @@ import type {
   PoolConfig,
   PoolStats,
 } from "@/types/gacha";
-
-const STANDARD_SET = new Set<number>(WUWA_STANDARD_FIVE_STAR_CHAR_IDS);
 
 export function buildPityBuckets(
   hardPity5: number,
@@ -77,6 +75,7 @@ export function computePoolStats(
   newestFirstRecords: readonly GachaRecord[],
   poolConfig: PoolConfig,
 ): PoolStats {
+  const standardSet = new Set<number>(getStandardFiveStarCharIds());
   const chronological = newestFirstRecords.toReversed();
 
   let fiveStarCount = 0;
@@ -111,7 +110,7 @@ export function computePoolStats(
 
       let outcome: FiftyFiftyOutcome = "na";
       if (poolConfig.hasFiftyFifty) {
-        const isStandardChar = STANDARD_SET.has(rec.resourceId);
+        const isStandardChar = standardSet.has(rec.resourceId);
         if (isNextGuaranteed) {
           outcome = "guaranteed";
           isNextGuaranteed = false;
@@ -206,7 +205,7 @@ export function computeAccountStats(account: AccountData): AccountOverviewStats 
   });
 
   const orderedPoolIds: string[] = [];
-  for (const id of WUWA_POOL_ORDER) {
+  for (const id of getPoolOrder()) {
     if (presentIds.includes(id)) orderedPoolIds.push(id);
   }
   for (const id of presentIds) {

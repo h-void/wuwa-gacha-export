@@ -1,0 +1,1096 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.11.23",
+  "latestGameVersion": "3.8",
+  "standardFiveStarCharIds": [
+    1104,
+    1203,
+    1301,
+    1405,
+    1503
+  ],
+  "extraPools": [],
+  "resonators": {
+    "jiyan": {
+      "zh": "忌炎",
+      "en": "Jiyan",
+      "ja": "忌炎",
+      "ko": "기염",
+      "resourceId": 1404
+    },
+    "yinlin": {
+      "zh": "吟霖",
+      "en": "Yinlin",
+      "ja": "吟霖",
+      "ko": "음림",
+      "resourceId": 1302
+    },
+    "jinhsi": {
+      "zh": "今汐",
+      "en": "Jinhsi",
+      "ja": "今汐",
+      "ko": "금희",
+      "resourceId": 1304
+    },
+    "changli": {
+      "zh": "长离",
+      "zhTw": "長離",
+      "en": "Changli",
+      "ja": "長離",
+      "ko": "장리",
+      "resourceId": 1205
+    },
+    "zhezhi": {
+      "zh": "折枝",
+      "en": "Zhezhi",
+      "ja": "折枝",
+      "ko": "절지",
+      "resourceId": 1105
+    },
+    "xiangli_yao": {
+      "zh": "相里要",
+      "zhTw": "相里要",
+      "en": "Xiangli Yao",
+      "ja": "相里要",
+      "ko": "상리요",
+      "resourceId": 1305
+    },
+    "shorekeeper": {
+      "zh": "守岸人",
+      "en": "Shorekeeper",
+      "ja": "ショアキーパー",
+      "ko": "파수인",
+      "resourceId": 1505
+    },
+    "camellya": {
+      "zh": "椿",
+      "en": "Camellya",
+      "ja": "ツバキ",
+      "ko": "카멜리아",
+      "resourceId": 1603
+    },
+    "carlotta": {
+      "zh": "珂莱塔",
+      "zhTw": "珂萊塔",
+      "en": "Carlotta",
+      "ja": "カルロッタ",
+      "ko": "카를로타",
+      "resourceId": 1107
+    },
+    "roccia": {
+      "zh": "洛可可",
+      "en": "Roccia",
+      "ja": "ロココ",
+      "ko": "로코코",
+      "resourceId": 1606
+    },
+    "phoebe": {
+      "zh": "菲比",
+      "en": "Phoebe",
+      "ja": "フィービー",
+      "ko": "페비",
+      "resourceId": 1506
+    },
+    "brant": {
+      "zh": "布兰特",
+      "zhTw": "布蘭特",
+      "en": "Brant",
+      "ja": "ブラント",
+      "ko": "브렌트",
+      "resourceId": 1206
+    },
+    "cantarella": {
+      "zh": "坎特蕾拉",
+      "en": "Cantarella",
+      "ja": "カンタレラ",
+      "ko": "칸타렐라",
+      "resourceId": 1607
+    },
+    "zani": {
+      "zh": "赞妮",
+      "zhTw": "贊妮",
+      "en": "Zani",
+      "ja": "ザンニー",
+      "ko": "젠니",
+      "resourceId": 1507
+    },
+    "ciaccona": {
+      "zh": "夏空",
+      "en": "Ciaccona",
+      "ja": "シャコンヌ",
+      "ko": "샤콘",
+      "resourceId": 1407
+    },
+    "cartethyia": {
+      "zh": "卡提希娅",
+      "zhTw": "卡提希婭",
+      "en": "Cartethyia",
+      "ja": "カルテジア",
+      "ko": "카르티시아",
+      "resourceId": 1409
+    },
+    "lupa": {
+      "zh": "露帕",
+      "en": "Lupa",
+      "ja": "ルパ",
+      "ko": "루파",
+      "resourceId": 1207
+    },
+    "phrolova": {
+      "zh": "弗洛洛",
+      "en": "Phrolova",
+      "ja": "フローヴァ",
+      "ko": "플로로",
+      "resourceId": 1608
+    },
+    "augusta": {
+      "zh": "奥古斯塔",
+      "zhTw": "奧古斯塔",
+      "en": "Augusta",
+      "ja": "オーガスタ",
+      "ko": "아우구스타",
+      "resourceId": 1306
+    },
+    "iuno": {
+      "zh": "尤诺",
+      "zhTw": "尤諾",
+      "en": "Iuno",
+      "ja": "ユーノ",
+      "ko": "유노",
+      "resourceId": 1410
+    },
+    "galbrena": {
+      "zh": "嘉贝莉娜",
+      "zhTw": "嘉貝莉娜",
+      "en": "Galbrena",
+      "ja": "ガルブレーナ",
+      "ko": "갈브레나",
+      "resourceId": 1208
+    },
+    "qiuyuan": {
+      "zh": "仇远",
+      "zhTw": "仇遠",
+      "en": "Qiuyuan",
+      "ja": "仇遠",
+      "ko": "구원",
+      "resourceId": 1411
+    },
+    "chisa": {
+      "zh": "千咲",
+      "en": "Chisa",
+      "ja": "千咲",
+      "ko": "치사",
+      "resourceId": 1508
+    },
+    "lynae": {
+      "zh": "琳奈",
+      "en": "Lynae",
+      "ja": "リンネー",
+      "ko": "린네",
+      "resourceId": 1509
+    },
+    "mornye": {
+      "zh": "莫宁",
+      "zhTw": "莫寧",
+      "en": "Mornye",
+      "ja": "モーニエ",
+      "ko": "모니에",
+      "resourceId": 1209
+    },
+    "aemeath": {
+      "zh": "爱弥斯",
+      "zhTw": "愛彌斯",
+      "en": "Aemeath",
+      "ja": "エイメス",
+      "ko": "에이메스",
+      "resourceId": 1210
+    },
+    "luuk_herssen": {
+      "zh": "陆·赫斯",
+      "zhTw": "陸·赫斯",
+      "en": "Luuk Herssen",
+      "ja": "リューク・ヘルセン",
+      "ko": "루크 · 헤르센",
+      "resourceId": 1510
+    },
+    "sigrika": {
+      "zh": "西格莉卡",
+      "en": "Sigrika",
+      "ja": "シグリカ",
+      "ko": "시그리카",
+      "resourceId": 1412
+    },
+    "hiyuki": {
+      "zh": "绯雪",
+      "zhTw": "緋雪",
+      "en": "Hiyuki",
+      "ja": "緋雪",
+      "ko": "히유키",
+      "resourceId": 1108
+    },
+    "denia": {
+      "zh": "达妮娅",
+      "zhTw": "達妮婭",
+      "en": "Denia",
+      "ja": "ダーニャ",
+      "ko": "데니아",
+      "resourceId": 1211
+    },
+    "lucilla": {
+      "zh": "洛瑟菈",
+      "en": "Lucilla",
+      "ja": "ルシラー",
+      "ko": "루실라",
+      "resourceId": 1109
+    },
+    "lucy": {
+      "zh": "露西",
+      "en": "Lucy",
+      "ja": "ルーシー",
+      "ko": "루시",
+      "resourceId": 1511
+    },
+    "rebecca": {
+      "zh": "丽贝卡",
+      "zhTw": "麗貝卡",
+      "en": "Rebecca",
+      "ja": "レベッカ",
+      "ko": "레베카",
+      "resourceId": 1308
+    },
+    "yangyang_xuanling": {
+      "zh": "秧秧·玄翎",
+      "en": "Yangyang: Xuanling",
+      "ja": "秧秧・玄翎",
+      "ko": "양양 · 현령",
+      "resourceId": 1610
+    },
+    "suisui": {
+      "zh": "穗穗",
+      "en": "Suisui",
+      "ja": "穂穂",
+      "ko": "수수",
+      "resourceId": 1110
+    },
+    "qingxiao": {
+      "zh": "清宵",
+      "en": "Qingxiao",
+      "ja": "清宵",
+      "ko": "청초",
+      "resourceId": 1413
+    },
+    "jingran": {
+      "zh": "景燃",
+      "en": "Jingran",
+      "ja": "景燃",
+      "ko": "경연",
+      "resourceId": 1212
+    },
+    "hsin": {
+      "zh": "心",
+      "en": "Hsin",
+      "ja": "心",
+      "ko": "여우의 별자리",
+      "resourceId": 1311
+    },
+    "suoming": {
+      "zh": "锁暝",
+      "zhTw": "鎖暝",
+      "en": "Suoming",
+      "ja": "鎖暝",
+      "ko": "쇄명",
+      "resourceId": 1312
+    },
+    "lily": {
+      "zh": "莉莉",
+      "en": "Lily",
+      "ja": "リリー",
+      "ko": "릴리",
+      "resourceId": 1512
+    }
+  },
+  "phases": [
+    {
+      "id": "1.0-p1",
+      "version": "1.0",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-05-22",
+      "endDate": "2024-06-05",
+      "featuredKeys": [
+        "jiyan"
+      ]
+    },
+    {
+      "id": "1.0-p2",
+      "version": "1.0",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-06-06",
+      "endDate": "2024-06-27",
+      "featuredKeys": [
+        "yinlin"
+      ]
+    },
+    {
+      "id": "1.1-p1",
+      "version": "1.1",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-06-28",
+      "endDate": "2024-07-21",
+      "featuredKeys": [
+        "jinhsi"
+      ]
+    },
+    {
+      "id": "1.1-p2",
+      "version": "1.1",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-07-22",
+      "endDate": "2024-08-14",
+      "featuredKeys": [
+        "changli"
+      ]
+    },
+    {
+      "id": "1.2-p1",
+      "version": "1.2",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-08-15",
+      "endDate": "2024-09-06",
+      "featuredKeys": [
+        "zhezhi"
+      ]
+    },
+    {
+      "id": "1.2-p2",
+      "version": "1.2",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-09-07",
+      "endDate": "2024-09-28",
+      "featuredKeys": [
+        "xiangli_yao"
+      ]
+    },
+    {
+      "id": "1.3-p1",
+      "version": "1.3",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-09-29",
+      "endDate": "2024-10-23",
+      "featuredKeys": [
+        "shorekeeper"
+      ]
+    },
+    {
+      "id": "1.3-p2",
+      "version": "1.3",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-10-24",
+      "endDate": "2024-11-13",
+      "featuredKeys": [
+        "jiyan"
+      ]
+    },
+    {
+      "id": "1.4-p1",
+      "version": "1.4",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-11-14",
+      "endDate": "2024-12-11",
+      "featuredKeys": [
+        "camellya"
+      ]
+    },
+    {
+      "id": "1.4-p2",
+      "version": "1.4",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2024-12-12",
+      "endDate": "2025-01-01",
+      "featuredKeys": [
+        "yinlin",
+        "xiangli_yao"
+      ]
+    },
+    {
+      "id": "2.0-p1",
+      "version": "2.0",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-01-02",
+      "endDate": "2025-01-22",
+      "featuredKeys": [
+        "carlotta",
+        "zhezhi"
+      ]
+    },
+    {
+      "id": "2.0-p2",
+      "version": "2.0",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-01-23",
+      "endDate": "2025-02-12",
+      "featuredKeys": [
+        "roccia",
+        "jinhsi"
+      ]
+    },
+    {
+      "id": "2.1-p1",
+      "version": "2.1",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-02-13",
+      "endDate": "2025-03-05",
+      "featuredKeys": [
+        "phoebe"
+      ]
+    },
+    {
+      "id": "2.1-p2",
+      "version": "2.1",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-03-06",
+      "endDate": "2025-03-26",
+      "featuredKeys": [
+        "brant",
+        "changli"
+      ]
+    },
+    {
+      "id": "2.2-p1",
+      "version": "2.2",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-03-27",
+      "endDate": "2025-04-16",
+      "featuredKeys": [
+        "cantarella",
+        "camellya"
+      ]
+    },
+    {
+      "id": "2.2-p2",
+      "version": "2.2",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-04-17",
+      "endDate": "2025-04-28",
+      "featuredKeys": [
+        "shorekeeper"
+      ]
+    },
+    {
+      "id": "2.3-p1",
+      "version": "2.3",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-04-29",
+      "endDate": "2025-05-21",
+      "featuredKeys": [
+        "zani",
+        "jiyan",
+        "yinlin",
+        "zhezhi",
+        "xiangli_yao",
+        "phoebe"
+      ]
+    },
+    {
+      "id": "2.3-p2",
+      "version": "2.3",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-05-22",
+      "endDate": "2025-06-11",
+      "featuredKeys": [
+        "ciaccona",
+        "jinhsi",
+        "changli",
+        "carlotta",
+        "roccia",
+        "brant"
+      ]
+    },
+    {
+      "id": "2.4-p1",
+      "version": "2.4",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-06-12",
+      "endDate": "2025-07-02",
+      "featuredKeys": [
+        "cartethyia"
+      ]
+    },
+    {
+      "id": "2.4-p2",
+      "version": "2.4",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-07-03",
+      "endDate": "2025-07-23",
+      "featuredKeys": [
+        "lupa"
+      ]
+    },
+    {
+      "id": "2.5-p1",
+      "version": "2.5",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-07-24",
+      "endDate": "2025-08-13",
+      "featuredKeys": [
+        "phrolova",
+        "roccia"
+      ]
+    },
+    {
+      "id": "2.5-p2",
+      "version": "2.5",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-08-14",
+      "endDate": "2025-08-27",
+      "featuredKeys": [
+        "cantarella",
+        "brant"
+      ]
+    },
+    {
+      "id": "2.6-p1",
+      "version": "2.6",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-08-28",
+      "endDate": "2025-09-16",
+      "featuredKeys": [
+        "augusta",
+        "carlotta",
+        "shorekeeper"
+      ]
+    },
+    {
+      "id": "2.6-p2",
+      "version": "2.6",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-09-17",
+      "endDate": "2025-10-08",
+      "featuredKeys": [
+        "iuno",
+        "ciaccona"
+      ]
+    },
+    {
+      "id": "2.7-p1",
+      "version": "2.7",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-10-09",
+      "endDate": "2025-10-29",
+      "featuredKeys": [
+        "galbrena",
+        "lupa"
+      ]
+    },
+    {
+      "id": "2.7-p2",
+      "version": "2.7",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-10-30",
+      "endDate": "2025-11-19",
+      "featuredKeys": [
+        "qiuyuan",
+        "zani"
+      ]
+    },
+    {
+      "id": "2.8-p1",
+      "version": "2.8",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-11-20",
+      "endDate": "2025-12-10",
+      "featuredKeys": [
+        "chisa",
+        "phoebe"
+      ]
+    },
+    {
+      "id": "2.8-p2",
+      "version": "2.8",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-12-11",
+      "endDate": "2025-12-24",
+      "featuredKeys": [
+        "phrolova",
+        "cantarella"
+      ]
+    },
+    {
+      "id": "3.0-p1",
+      "version": "3.0",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2025-12-25",
+      "endDate": "2026-01-14",
+      "featuredKeys": [
+        "lynae",
+        "cartethyia",
+        "ciaccona"
+      ]
+    },
+    {
+      "id": "3.0-p2",
+      "version": "3.0",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-01-15",
+      "endDate": "2026-02-04",
+      "featuredKeys": [
+        "mornye",
+        "augusta",
+        "iuno"
+      ]
+    },
+    {
+      "id": "3.1-p1",
+      "version": "3.1",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-02-05",
+      "endDate": "2026-02-25",
+      "featuredKeys": [
+        "aemeath",
+        "chisa",
+        "lupa"
+      ]
+    },
+    {
+      "id": "3.1-p2",
+      "version": "3.1",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-02-26",
+      "endDate": "2026-03-18",
+      "featuredKeys": [
+        "luuk_herssen",
+        "galbrena"
+      ]
+    },
+    {
+      "id": "3.2-p1",
+      "version": "3.2",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-03-19",
+      "endDate": "2026-04-08",
+      "featuredKeys": [
+        "sigrika",
+        "qiuyuan"
+      ]
+    },
+    {
+      "id": "3.2-p2",
+      "version": "3.2",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-04-09",
+      "endDate": "2026-04-29",
+      "featuredKeys": [
+        "lynae",
+        "phoebe",
+        "zani"
+      ]
+    },
+    {
+      "id": "3.3-p1",
+      "version": "3.3",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-04-30",
+      "endDate": "2026-05-20",
+      "featuredKeys": [
+        "hiyuki",
+        "mornye",
+        "iuno"
+      ]
+    },
+    {
+      "id": "3.3-p2",
+      "version": "3.3",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-05-21",
+      "endDate": "2026-06-12",
+      "featuredKeys": [
+        "denia",
+        "chisa",
+        "phrolova"
+      ]
+    },
+    {
+      "id": "3.4-collab",
+      "version": "3.4",
+      "phase": 1,
+      "kind": "collab",
+      "poolIds": [
+        "10",
+        "11"
+      ],
+      "startDate": "2026-06-08",
+      "endDate": "2026-07-09",
+      "featuredKeys": [
+        "lucy",
+        "rebecca"
+      ]
+    },
+    {
+      "id": "3.4-p1",
+      "version": "3.4",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-06-13",
+      "endDate": "2026-07-09",
+      "featuredKeys": [
+        "lucilla",
+        "cartethyia"
+      ]
+    },
+    {
+      "id": "3.5-reverb",
+      "version": "3.5",
+      "phase": 1,
+      "kind": "reverb",
+      "poolIds": [
+        "12",
+        "13"
+      ],
+      "startDate": "2026-07-10",
+      "endDate": "2026-08-19",
+      "featuredKeys": [
+        "jiyan",
+        "yinlin",
+        "jinhsi",
+        "changli",
+        "zhezhi",
+        "xiangli_yao"
+      ]
+    },
+    {
+      "id": "3.5-p1",
+      "version": "3.5",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-07-10",
+      "endDate": "2026-07-29",
+      "featuredKeys": [
+        "yangyang_xuanling",
+        "luuk_herssen",
+        "lynae"
+      ]
+    },
+    {
+      "id": "3.5-p2",
+      "version": "3.5",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-07-30",
+      "endDate": "2026-08-19",
+      "featuredKeys": [
+        "suisui",
+        "aemeath"
+      ]
+    },
+    {
+      "id": "3.6-p1",
+      "version": "3.6",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-08-20",
+      "endDate": "2026-09-09",
+      "featuredKeys": [
+        "qingxiao",
+        "denia"
+      ]
+    },
+    {
+      "id": "3.6-p2",
+      "version": "3.6",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-09-10",
+      "endDate": "2026-09-29",
+      "featuredKeys": [
+        "jingran",
+        "hiyuki",
+        "mornye"
+      ]
+    },
+    {
+      "id": "3.7-p1",
+      "version": "3.7",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-09-30",
+      "endDate": "2026-10-21",
+      "featuredKeys": [
+        "hsin",
+        "chisa",
+        "iuno"
+      ]
+    },
+    {
+      "id": "3.7-p2",
+      "version": "3.7",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-10-22",
+      "endDate": "2026-11-11",
+      "featuredKeys": [
+        "suoming",
+        "lynae",
+        "lucilla"
+      ]
+    },
+    {
+      "id": "3.8-reverb",
+      "version": "3.8",
+      "phase": 1,
+      "kind": "reverb",
+      "poolIds": [
+        "12",
+        "13"
+      ],
+      "startDate": "2026-11-12",
+      "endDate": "2026-12-23",
+      "featuredKeys": [
+        "camellya",
+        "roccia",
+        "phoebe",
+        "brant"
+      ]
+    },
+    {
+      "id": "3.8-p1",
+      "version": "3.8",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-11-12",
+      "endDate": "2026-12-02",
+      "featuredKeys": [
+        "lily",
+        "qiuyuan",
+        "sigrika"
+      ]
+    },
+    {
+      "id": "3.8-p2",
+      "version": "3.8",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-12-03",
+      "endDate": "2026-12-23",
+      "featuredKeys": [
+        "hiyuki",
+        "yangyang_xuanling",
+        "suisui"
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import type {
   IconLookupItem,
   ImportResult,
   InitialStatePayload,
+  MetadataLoadResult,
   RestoreBackupResponse,
   SavedLogLocation,
   SettingsPatch,
@@ -113,6 +114,14 @@ export const wuwaApi = {
 
   getItemIcons(items: IconLookupItem[]): Promise<Record<string, string>> {
     return invoke<Record<string, string>>("get_item_icons", { items });
+  },
+
+  getConveneMetadata(): Promise<MetadataLoadResult> {
+    return invoke<MetadataLoadResult>("get_convene_metadata");
+  },
+
+  refreshConveneMetadata(force = false): Promise<MetadataLoadResult> {
+    return invoke<MetadataLoadResult>("refresh_convene_metadata", { force });
   },
 
   onFetchProgress(cb: (event: FetchProgressEvent) => void): Promise<UnlistenFn> {

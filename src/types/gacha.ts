@@ -132,7 +132,48 @@ export interface FeaturedPhaseUnit {
   zhName: string;
   zhTwName?: string;
   enName: string;
+  jaName?: string;
+  koName?: string;
+  resourceId?: number;
   runNumber: number; // 1 = debut, 2 = 1st rerun, 3 = 2nd rerun...
+}
+
+export interface ResonatorRef {
+  zh: string;
+  zhTw?: string;
+  en: string;
+  ja?: string;
+  ko?: string;
+  resourceId?: number;
+}
+
+export interface RawBannerPhase {
+  id: string;
+  version: string;
+  phase: number;
+  kind: "phase" | "collab" | "reverb";
+  poolIds: readonly string[];
+  startDate: string;
+  endDate: string;
+  featuredKeys: readonly string[];
+}
+
+export type MetadataOrigin = "bundled" | "local_hot_update";
+
+export interface ConveneMetadata {
+  schemaVersion: number;
+  dataVersion: string;
+  latestGameVersion: string;
+  standardFiveStarCharIds: number[];
+  extraPools: PoolConfig[];
+  resonators: Record<string, ResonatorRef>;
+  phases: RawBannerPhase[];
+}
+
+export interface MetadataLoadResult {
+  metadata: ConveneMetadata;
+  origin: MetadataOrigin;
+  updated: boolean;
 }
 
 export interface BannerSegmentStats {

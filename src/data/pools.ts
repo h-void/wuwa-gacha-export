@@ -330,10 +330,49 @@ export const WUWA_POOLS: readonly PoolConfig[] = [
   },
 ];
 
-const POOL_MAP = new Map<string, PoolConfig>(WUWA_POOLS.map((p) => [p.id, p]));
+const BASE_POOL_MAP = new Map<string, PoolConfig>(WUWA_POOLS.map((p) => [p.id, p]));
+let activePoolMap = new Map<string, PoolConfig>(BASE_POOL_MAP);
+let activePoolOrder: string[] = [...WUWA_POOL_ORDER];
+let activeStandardFiveStarIds: readonly number[] = WUWA_STANDARD_FIVE_STAR_CHAR_IDS;
+
+export function applyPoolMetadata(
+  standardIds?: readonly number[],
+  extraPools?: readonly PoolConfig[],
+): void {
+  if (Array.isArray(standardIds) && standardIds.length >= 5) {
+    activeStandardFiveStarIds = [...standardIds];
+  }
+  const nextMap = new Map<string, PoolConfig>(BASE_POOL_MAP);
+  const nextOrder: string[] = [...WUWA_POOL_ORDER];
+  if (Array.isArray(extraPools)) {
+    for (const pool of extraPools) {
+      if (!pool?.id) continue;
+      nextMap.set(pool.id, pool);
+      if (!nextOrder.includes(pool.id)) {
+        nextOrder.push(pool.id);
+      }
+    }
+  }
+  activePoolMap = nextMap;
+  activePoolOrder = nextOrder;
+}
+
+export function resetPoolMetadata(): void {
+  activePoolMap = new Map<string, PoolConfig>(BASE_POOL_MAP);
+  activePoolOrder = [...WUWA_POOL_ORDER];
+  activeStandardFiveStarIds = WUWA_STANDARD_FIVE_STAR_CHAR_IDS;
+}
+
+export function getStandardFiveStarCharIds(): readonly number[] {
+  return activeStandardFiveStarIds;
+}
+
+export function getPoolOrder(): readonly string[] {
+  return activePoolOrder;
+}
 
 export function getPoolConfig(poolId: string): PoolConfig {
-  const known = POOL_MAP.get(poolId);
+  const known = activePoolMap.get(poolId);
   if (known) return known;
   return {
     id: poolId,

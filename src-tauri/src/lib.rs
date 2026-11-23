@@ -13,7 +13,7 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{oneshot, watch};
 use wuwa_core::catalog::{IconCache, IconLookupItem};
 use wuwa_core::excel_export::create_excel_buffer;
-use wuwa_core::fetcher::fetch_all_wuwa_pools;
+use wuwa_core::fetcher::fetch_all_wuwa_pools_with_config;
 use wuwa_core::i18n::{backend_messages, excel_strings, msg_decoding_log};
 use wuwa_core::json_export::{
     create_native_backup_bundle, create_wuwa_tracker_export_json, import_json_string_into_storage,
@@ -21,6 +21,7 @@ use wuwa_core::json_export::{
 use wuwa_core::log_decoder::{extract_convene_url_from_log_buffer, parse_convene_url};
 use wuwa_core::log_locator::{locate_client_logs, read_log_buffer_safely};
 use wuwa_core::merge::merge_incremental_records;
+use wuwa_core::metadata::{MetadataLoadResult, MetadataStore};
 use wuwa_core::storage::LocalStorage;
 use wuwa_core::types::{
     AccountData, AccountSummary, AppConfig, BackupEntry, DeleteAccountResponse, ExportFileResponse,
@@ -31,6 +32,7 @@ use wuwa_core::types::{
 struct AppState {
     storage: LocalStorage,
     icon_cache: IconCache,
+    metadata_store: MetadataStore,
     cancel_tx: Mutex<Option<watch::Sender<bool>>>,
 }
 
@@ -83,10 +85,18 @@ async fn run_wuwa_sync_with_url(
     let msgs = backend_messages(locale);
     let cred = parse_convene_url(raw_url, locale)?;
 
+    let effective_pools = state.metadata_store.effective_pools();
     let app_for_progress = app.clone();
-    let fetched_pools = fetch_all_wuwa_pools(&cred, locale, 250, &mut cancel_rx, move |ev| {
-        emit_progress(&app_for_progress, ev);
-    })
+    let fetched_pools = fetch_all_wuwa_pools_with_config(
+        &cred,
+        &effective_pools,
+        locale,
+        250,
+        &mut cancel_rx,
+        move |ev| {
+            emit_progress(&app_for_progress, ev);
+        },
+    )
     .await?;
 
     emit_progress(
@@ -648,6 +658,27 @@ async fn get_item_icons(
 }
 
 #[tauri::command]
+fn get_convene_metadata(state: State<'_, AppState>) -> Result<MetadataLoadResult, String> {
+    let (metadata, origin) = state.metadata_store.load_best()?;
+    Ok(MetadataLoadResult {
+        metadata,
+        origin,
+        updated: false,
+    })
+}
+
+#[tauri::command]
+async fn refresh_convene_metadata(
+    force: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<MetadataLoadResult, String> {
+    state
+        .metadata_store
+        .refresh_online(force.unwrap_or(false))
+        .await
+}
+
+#[tauri::command]
 async fn save_share_image(
     png_base64: String,
     default_name: String,
@@ -715,11 +746,13 @@ pub fn run() {
                 .unwrap_or_else(|_| std::env::temp_dir().join("wuwa-gacha-export"))
                 .join("wuwa-gacha-data");
             let icon_cache = IconCache::new(&data_dir);
+            let metadata_store = MetadataStore::new(&data_dir);
             let storage = LocalStorage::new(data_dir);
             let _ = storage.ensure_initialized();
             app.manage(AppState {
                 storage,
                 icon_cache,
+                metadata_store,
                 cancel_tx: Mutex::new(None),
             });
             Ok(())
@@ -749,6 +782,8 @@ pub fn run() {
             import_json_path,
             open_data_folder,
             get_item_icons,
+            get_convene_metadata,
+            refresh_convene_metadata,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WuWa Gacha Export");

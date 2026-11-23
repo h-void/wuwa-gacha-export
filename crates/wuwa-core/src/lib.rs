@@ -7,6 +7,7 @@ pub mod json_export;
 pub mod log_decoder;
 pub mod log_locator;
 pub mod merge;
+pub mod metadata;
 pub mod stats;
 pub mod storage;
 pub mod types;
@@ -594,5 +595,108 @@ mod tests {
                 .iter()
                 .any(|b| b.filename == manual.filename)
         );
+    }
+
+    #[test]
+    fn metadata_store_hot_updates_banners_extra_pools_and_rejects_stale_downgrades() {
+        use crate::metadata::{
+            MetadataOrigin, MetadataStore, RawBannerPhase, ResonatorRef, compare_data_versions,
+            load_bundled_metadata,
+        };
+        use crate::types::{LocalizedText, PoolCategory, PoolConfig};
+
+        assert!(compare_data_versions("2026.11.23.1", "2026.11.23").is_gt());
+        assert!(compare_data_versions("2026.11.23.10", "2026.11.23.2").is_gt());
+
+        let tmp = TempDir::new().unwrap();
+        let store = MetadataStore::new(tmp.path());
+
+        let (bundled, origin) = store.load_best().unwrap();
+        assert_eq!(origin, MetadataOrigin::Bundled);
+        assert!(bundled.resonators.len() >= 40);
+        assert!(bundled.phases.len() >= 48);
+        assert_eq!(store.effective_pools().len(), 13);
+
+        // Install a newer v4.0 hot-update with a new Resonator, phase, extra pool #14, and standard 5★ ID
+        let mut future = load_bundled_metadata().unwrap();
+        future.data_version = "2099.01.01".to_string();
+        future.latest_game_version = "4.0".to_string();
+        future.standard_five_star_char_ids.push(1999);
+        future.resonators.insert(
+            "future_rover_friend".to_string(),
+            ResonatorRef {
+                zh: "未来共鸣者".to_string(),
+                zh_tw: Some("未來共鳴者".to_string()),
+                en: "Future Resonator".to_string(),
+                ja: Some("未来の共鳴者".to_string()),
+                ko: Some("미래 공명자".to_string()),
+                resource_id: Some(1998),
+            },
+        );
+        future.phases.push(RawBannerPhase {
+            id: "4.0-p1".to_string(),
+            version: "4.0".to_string(),
+            phase: 1,
+            kind: "phase".to_string(),
+            pool_ids: vec!["1".to_string(), "2".to_string()],
+            start_date: "2027-01-01".to_string(),
+            end_date: "2027-01-21".to_string(),
+            featured_keys: vec!["future_rover_friend".to_string()],
+        });
+        future.extra_pools.push(PoolConfig {
+            id: "14".to_string(),
+            numeric_id: 14,
+            names: LocalizedText::new(
+                "周年限定唤取",
+                "週年限定喚取",
+                "Anniversary Convene",
+                "周年集音",
+                "주년 튜닝",
+            ),
+            short_names: LocalizedText::new("周年限定", "週年限定", "Anniversary", "周年", "주년"),
+            hard_pity5: 80,
+            soft_pity5_start: 66,
+            hard_pity4: 10,
+            has_fifty_fifty: true,
+            is_weapon_guaranteed_up: None,
+            category: PoolCategory::Featured,
+        });
+
+        let future_bytes = serde_json::to_vec(&future).unwrap();
+        let installed = store.install_metadata_bytes(&future_bytes).unwrap();
+        assert!(installed.updated);
+        assert_eq!(installed.origin, MetadataOrigin::LocalHotUpdate);
+
+        // Reloading picks up hot-updated metadata, extra pool #14, and updated standard IDs
+        let (reloaded, reloaded_origin) = store.load_best().unwrap();
+        assert_eq!(reloaded_origin, MetadataOrigin::LocalHotUpdate);
+        assert_eq!(reloaded.latest_game_version, "4.0");
+        assert_eq!(store.effective_pools().len(), 14);
+        assert!(store.effective_standard_five_star_ids().contains(&1999));
+
+        // Stale downgrade must be ignored without overwriting cache
+        let mut stale = load_bundled_metadata().unwrap();
+        stale.data_version = "2024.01.01".to_string();
+        let stale_res = store
+            .install_metadata_bytes(&serde_json::to_vec(&stale).unwrap())
+            .unwrap();
+        assert!(!stale_res.updated);
+        assert_eq!(store.load_best().unwrap().0.data_version, "2099.01.01");
+
+        // WuWa Tracker import preserves future positive pool IDs (e.g. pool #14) instead of dropping them
+        let wt = WuwaTrackerExport {
+            player_id: "501234567".to_string(),
+            pulls: vec![WuwaTrackerPull {
+                card_pool_type: 14,
+                resource_id: Some(1998),
+                quality_level: 5,
+                name: "Future Resonator".to_string(),
+                time: "2027-01-05T02:00:00.000Z".to_string(),
+                resource_type: Some("Resonators".to_string()),
+                count: Some(1),
+            }],
+        };
+        let imported = parse_wuwa_tracker_json(&wt, LocaleCode::EnUs).unwrap();
+        assert_eq!(imported.pools.get("14").map(Vec::len), Some(1));
     }
 }

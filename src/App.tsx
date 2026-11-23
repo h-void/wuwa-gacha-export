@@ -8,13 +8,15 @@ import { PoolDetail } from "@/components/PoolDetail";
 import { PoolSelector } from "@/components/PoolSelector";
 import { ShareCardModal } from "@/components/ShareCardModal";
 import { TopBar } from "@/components/TopBar";
-import { getPoolConfig } from "@/data/pools";
+import { applyConveneMetadata } from "@/data/banners";
+import { applyPoolMetadata, getPoolConfig } from "@/data/pools";
 import { formatMessage, TRANSLATIONS } from "@/i18n";
 import { computeAccountStats } from "@/lib/stats";
 import type {
   AccountData,
   AccountSummary,
   BackupEntry,
+  ConveneMetadata,
   FetchProgressEvent,
   FetchResult,
   IconLookupItem,
@@ -58,13 +60,20 @@ export default function App() {
   const toastSeqRef = useRef(0);
   const [iconMap, setIconMap] = useState<Record<string, string>>({});
   const requestedIconIdsRef = useRef<Set<number>>(new Set());
+  const [metadataVersion, setMetadataVersion] = useState<string>("bundled");
 
   const t = TRANSLATIONS[locale];
 
-  const overview = useMemo(
-    () => (activeAccount ? computeAccountStats(activeAccount) : null),
-    [activeAccount],
-  );
+  const applyHotMetadata = useCallback((meta: ConveneMetadata) => {
+    applyConveneMetadata(meta);
+    applyPoolMetadata(meta.standardFiveStarCharIds, meta.extraPools);
+    setMetadataVersion(`${meta.dataVersion}:${meta.phases.length}:${meta.extraPools.length}`);
+  }, []);
+
+  const overview = useMemo(() => {
+    if (!activeAccount || !metadataVersion) return null;
+    return computeAccountStats(activeAccount);
+  }, [activeAccount, metadataVersion]);
 
   const activeAccountSummary = useMemo(
     () => accounts.find((a) => a.uid === activeAccount?.uid) ?? null,
@@ -260,6 +269,22 @@ export default function App() {
       })
       .catch(() => {});
 
+    // Apply any cached hot-update metadata immediately, then silently check remote mirrors (24h TTL)
+    if (isTauriRuntime()) {
+      void wuwaApi
+        .getConveneMetadata()
+        .then((res) => {
+          if (!disposed) applyHotMetadata(res.metadata);
+          return wuwaApi.refreshConveneMetadata(false);
+        })
+        .then((res) => {
+          if (!disposed && res?.updated) {
+            applyHotMetadata(res.metadata);
+          }
+        })
+        .catch(() => {});
+    }
+
     void wuwaApi
       .onFetchProgress((ev) => {
         if (!disposed) setProgress(ev);
@@ -290,7 +315,7 @@ export default function App() {
       unlistenProgress?.();
       unlistenDrop?.();
     };
-  }, [handleDroppedFile]);
+  }, [applyHotMetadata, handleDroppedFile]);
 
   const openFetchModal = (tab: "log" | "cloud" | "manual" = "log") => {
     setFetchModalTab(tab);
@@ -486,7 +511,7 @@ export default function App() {
 
             {selectedPoolStats && activePoolId && (
               <PoolDetail
-                key={activePoolId}
+                key={`${activePoolId}:${metadataVersion}`}
                 stats={selectedPoolStats}
                 poolConfig={getPoolConfig(activePoolId)}
                 locale={locale}
