@@ -332,52 +332,73 @@ async fn fetch_from_log(
             },
         );
 
-        let target_path: PathBuf = match custom_log_path
+        let candidate_paths: Vec<PathBuf> = match custom_log_path
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
         {
             Some(p) => {
                 state.storage.remember_log_path(p)?;
-                PathBuf::from(p)
+                vec![PathBuf::from(p)]
             }
             None => {
                 let saved = state.storage.load_config()?.saved_log_paths;
                 let candidates = tokio::task::spawn_blocking(move || locate_client_logs(&saved))
                     .await
                     .map_err(|e| e.to_string())?;
-                let first = candidates
-                    .first()
-                    .ok_or_else(|| msgs.no_log_found.to_string())?;
-                PathBuf::from(&first.path)
+                if candidates.is_empty() {
+                    return Err(msgs.no_log_found.to_string());
+                }
+                candidates.into_iter().map(|c| PathBuf::from(c.path)).collect()
             }
         };
 
-        let filename = target_path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("Client.log")
-            .to_string();
+        let mut extracted_url: Option<String> = None;
+        let mut first_read_error: Option<String> = None;
+        let mut read_any_log = false;
 
-        emit_progress(
-            &app,
-            FetchProgressEvent {
-                phase: FetchPhase::Decoding,
-                message: msg_decoding_log(locale, &filename),
-                pool_id: None,
-                pool_index: None,
-                pool_total: None,
-            },
-        );
+        for target_path in candidate_paths {
+            let filename = target_path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("Client.log")
+                .to_string();
 
-        let path_for_read = target_path.clone();
-        let buffer = tokio::task::spawn_blocking(move || read_log_buffer_safely(&path_for_read))
-            .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e| e.to_string())?;
+            emit_progress(
+                &app,
+                FetchProgressEvent {
+                    phase: FetchPhase::Decoding,
+                    message: msg_decoding_log(locale, &filename),
+                    pool_id: None,
+                    pool_index: None,
+                    pool_total: None,
+                },
+            );
 
-        let url = extract_convene_url_from_log_buffer(&buffer)
-            .ok_or_else(|| msgs.no_url_in_log.to_string())?;
+            match tokio::task::spawn_blocking(move || read_log_buffer_safely(&target_path))
+                .await
+                .map_err(|e| e.to_string())?
+            {
+                Ok(buffer) => {
+                    read_any_log = true;
+                    if let Some(url) = extract_convene_url_from_log_buffer(&buffer) {
+                        extracted_url = Some(url);
+                        break;
+                    }
+                }
+                Err(err) => {
+                    if first_read_error.is_none() {
+                        first_read_error = Some(err.to_string());
+                    }
+                }
+            }
+        }
+
+        let url = match extracted_url {
+            Some(url) => url,
+            None if read_any_log => return Err(msgs.no_url_in_log.to_string()),
+            None => return Err(first_read_error.unwrap_or_else(|| msgs.no_log_found.to_string())),
+        };
 
         run_wuwa_sync_with_url(&app, &state, &url, cancel_rx).await
     }
