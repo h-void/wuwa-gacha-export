@@ -161,6 +161,8 @@ pub struct AppConfig {
     pub locale: LocaleCode,
     pub theme: ThemeMode,
     #[serde(default)]
+    pub hide_uid: bool,
+    #[serde(default)]
     pub current_uid: Option<String>,
     #[serde(default)]
     pub saved_log_paths: Vec<String>,
@@ -168,6 +170,12 @@ pub struct AppConfig {
     pub saved_urls: BTreeMap<String, String>,
     #[serde(default)]
     pub account_aliases: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sync_folder_dir: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_sync_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -412,4 +420,34 @@ pub struct ExportFileResponse {
 pub struct SettingsPatch {
     pub locale: Option<LocaleCode>,
     pub theme: Option<ThemeMode>,
+    pub hide_uid: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncBackupResult {
+    pub file_path: String,
+    pub synced_at: String,
+    pub account_count: usize,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncMergeResult {
+    pub files_scanned: usize,
+    pub files_merged: usize,
+    pub imported_uids: Vec<String>,
+    pub added_count: usize,
+    pub duplicate_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncMergeResponse {
+    pub merge: SyncMergeResult,
+    pub accounts: Vec<AccountSummary>,
+    pub active_account: Option<AccountData>,
+    pub backups: Vec<BackupEntry>,
+    pub config: AppConfig,
 }

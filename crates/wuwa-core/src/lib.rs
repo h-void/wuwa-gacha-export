@@ -699,4 +699,143 @@ mod tests {
         let imported = parse_wuwa_tracker_json(&wt, LocaleCode::EnUs).unwrap();
         assert_eq!(imported.pools.get("14").map(Vec::len), Some(1));
     }
+
+    #[test]
+    fn hide_uid_and_multi_device_synced_folder_backup_and_merge_work_without_conflicts() {
+        use crate::storage::write_file_atomic_with_retry;
+        use crate::types::SettingsPatch;
+
+        let shared_cloud_dir = TempDir::new().unwrap();
+        let dev_a_dir = TempDir::new().unwrap();
+        let dev_b_dir = TempDir::new().unwrap();
+        let storage_a = LocalStorage::new(dev_a_dir.path());
+        let storage_b = LocalStorage::new(dev_b_dir.path());
+
+        // Atomic write helper writes cleanly without leaving sibling .tmp files
+        let atomic_target = dev_a_dir.path().join("atomic-check.json");
+        write_file_atomic_with_retry(&atomic_target, br#"{"ok":true}"#).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&atomic_target).unwrap(),
+            r#"{"ok":true}"#
+        );
+
+        // Persist hide_uid toggle through SettingsPatch
+        assert!(!storage_a.load_config().unwrap().hide_uid);
+        let updated_cfg = storage_a
+            .update_settings(SettingsPatch {
+                hide_uid: Some(true),
+                ..SettingsPatch::default()
+            })
+            .unwrap();
+        assert!(updated_cfg.hide_uid);
+        assert!(storage_a.load_config().unwrap().hide_uid);
+
+        // Configure both devices against the same synced folder
+        let cloud_path = shared_cloud_dir.path().to_string_lossy().into_owned();
+        let cfg_a = storage_a
+            .set_sync_folder(Some(cloud_path.clone()), LocaleCode::EnUs)
+            .unwrap();
+        let cfg_b = storage_b
+            .set_sync_folder(Some(cloud_path), LocaleCode::EnUs)
+            .unwrap();
+        assert!(cfg_a.device_id.is_some());
+        assert!(cfg_b.device_id.is_some());
+        assert_ne!(cfg_a.device_id, cfg_b.device_id);
+
+        // Device A has pull #1 for UID 106485288
+        let mut pools_a = BTreeMap::new();
+        pools_a.insert(
+            "1".to_string(),
+            vec![rec("2026-05-01 10:00:00", 1503, 5, "维里奈", "1")],
+        );
+        storage_a
+            .save_account(&AccountData {
+                schema_version: 1,
+                game_id: "wuwa".to_string(),
+                uid: "106485288".to_string(),
+                server_region: ServerRegion::Cn,
+                lang: "zh-Hans".to_string(),
+                updated_at: "2026-05-01T10:00:00.000Z".to_string(),
+                pools: pools_a,
+            })
+            .unwrap();
+
+        // Device B has pull #1 (overlap) + pull #2 (new) for UID 106485288 AND another account UID 501234567
+        let mut pools_b1 = BTreeMap::new();
+        pools_b1.insert(
+            "1".to_string(),
+            vec![
+                rec("2026-05-02 10:00:00", 1211, 5, "达妮娅", "1"),
+                rec("2026-05-01 10:00:00", 1503, 5, "维里奈", "1"),
+            ],
+        );
+        storage_b
+            .save_account(&AccountData {
+                schema_version: 1,
+                game_id: "wuwa".to_string(),
+                uid: "106485288".to_string(),
+                server_region: ServerRegion::Cn,
+                lang: "zh-Hans".to_string(),
+                updated_at: "2026-05-02T10:00:00.000Z".to_string(),
+                pools: pools_b1,
+            })
+            .unwrap();
+        let mut pools_b2 = BTreeMap::new();
+        pools_b2.insert(
+            "2".to_string(),
+            vec![rec("2026-05-03 10:00:00", 21010015, 5, "苍鳞千嶂", "2")],
+        );
+        storage_b
+            .save_account(&AccountData {
+                schema_version: 1,
+                game_id: "wuwa".to_string(),
+                uid: "501234567".to_string(),
+                server_region: ServerRegion::Global,
+                lang: "en".to_string(),
+                updated_at: "2026-05-03T10:00:00.000Z".to_string(),
+                pools: pools_b2,
+            })
+            .unwrap();
+
+        // Both devices write distinct compact JSON files without clobbering each other
+        let sync_a = storage_a.sync_to_folder("2.0.0", LocaleCode::EnUs).unwrap();
+        let sync_b = storage_b.sync_to_folder("2.0.0", LocaleCode::EnUs).unwrap();
+        assert_ne!(sync_a.file_path, sync_b.file_path);
+        assert_eq!(sync_a.account_count, 1);
+        assert_eq!(sync_b.account_count, 2);
+        let raw_a = std::fs::read_to_string(&sync_a.file_path).unwrap();
+        assert!(!raw_a.contains('\n'), "sync backup should use compact JSON");
+
+        // Drop an unrelated JSON file in the same shared folder; merge must ignore it gracefully
+        std::fs::write(
+            shared_cloud_dir.path().join("unrelated-notes.json"),
+            r#"{"hello":"world"}"#,
+        )
+        .unwrap();
+
+        // Device A merges from synced folder -> receives Device B's new pull & second UID while keeping current_uid
+        let merged = storage_a.merge_from_sync_folder(LocaleCode::EnUs).unwrap();
+        assert_eq!(merged.files_scanned, 2);
+        assert_eq!(merged.files_merged, 1);
+        assert_eq!(merged.added_count, 2);
+        assert_eq!(merged.duplicate_count, 1);
+        assert_eq!(
+            merged.imported_uids,
+            vec!["106485288".to_string(), "501234567".to_string()]
+        );
+
+        let acc_a = storage_a.load_account("106485288").unwrap().unwrap();
+        assert_eq!(acc_a.pools["1"].len(), 2);
+        assert!(storage_a.load_account("501234567").unwrap().is_some());
+        assert_eq!(
+            storage_a.load_config().unwrap().current_uid.as_deref(),
+            Some("106485288")
+        );
+
+        // Clearing sync folder disables it cleanly
+        let cleared = storage_a.set_sync_folder(None, LocaleCode::EnUs).unwrap();
+        assert!(cleared.sync_folder_dir.is_none());
+        assert!(cleared.last_sync_at.is_none());
+        assert!(storage_a.sync_to_folder("2.0.0", LocaleCode::EnUs).is_err());
+    }
 }

@@ -60,10 +60,14 @@ export interface AccountSummary {
 export interface AppConfig {
   locale: LocaleCode;
   theme: ThemeMode;
+  hideUid?: boolean;
   currentUid: string | null;
   savedLogPaths: string[];
   savedUrls: Record<string, string>;
   accountAliases?: Record<string, string>;
+  syncFolderDir?: string | null;
+  deviceId?: string | null;
+  lastSyncAt?: string | null;
 }
 
 export interface SavedLogLocation {
@@ -290,6 +294,30 @@ export interface ExportFileResponse {
 export interface SettingsPatch {
   locale?: LocaleCode;
   theme?: ThemeMode;
+  hideUid?: boolean;
+}
+
+export interface SyncBackupResult {
+  filePath: string;
+  syncedAt: string;
+  accountCount: number;
+  sizeBytes: number;
+}
+
+export interface SyncMergeResult {
+  filesScanned: number;
+  filesMerged: number;
+  importedUids: string[];
+  addedCount: number;
+  duplicateCount: number;
+}
+
+export interface SyncMergeResponse {
+  merge: SyncMergeResult;
+  accounts: AccountSummary[];
+  activeAccount: AccountData | null;
+  backups: BackupEntry[];
+  config: AppConfig;
 }
 
 export interface IconLookupItem {

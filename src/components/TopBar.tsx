@@ -4,6 +4,8 @@ import {
   Check,
   ChevronDown,
   Download,
+  Eye,
+  EyeOff,
   FolderOpen,
   Image as ImageIcon,
   Languages,
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { formatMessage, LOCALE_OPTIONS, type TranslationBundle } from "@/i18n";
+import { formatUidForDisplay } from "@/lib/stats";
 import type { AccountSummary, LocaleCode, ThemeMode } from "@/types/gacha";
 
 interface TopBarProps {
@@ -25,6 +28,7 @@ interface TopBarProps {
   backupCount: number;
   locale: LocaleCode;
   theme: ThemeMode;
+  hideUid: boolean;
   t: TranslationBundle;
   busy: boolean;
   onSelectAccount: (uid: string) => void;
@@ -39,6 +43,7 @@ interface TopBarProps {
   onOpenDataFolder: () => void;
   onChangeLocale: (locale: LocaleCode) => void;
   onToggleTheme: () => void;
+  onToggleHideUid: () => void;
 }
 
 export function TopBar({
@@ -47,6 +52,7 @@ export function TopBar({
   backupCount,
   locale,
   theme,
+  hideUid,
   t,
   busy,
   onSelectAccount,
@@ -61,6 +67,7 @@ export function TopBar({
   onOpenDataFolder,
   onChangeLocale,
   onToggleTheme,
+  onToggleHideUid,
 }: TopBarProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -118,7 +125,8 @@ export function TopBar({
                 <Users size={14} className="shrink-0 text-teal-700 dark:text-teal-400" />
                 {activeSummary ? (
                   <span className="truncate tabular-nums">
-                    {activeSummary.alias || `UID ${activeSummary.uid}`}
+                    {activeSummary.alias ||
+                      `UID ${formatUidForDisplay(activeSummary.uid, hideUid)}`}
                   </span>
                 ) : (
                   <span className="truncate text-[var(--text-muted)]">{t.app.noAccount}</span>
@@ -140,6 +148,7 @@ export function TopBar({
                   <div className="max-h-60 space-y-0.5 overflow-y-auto">
                     {accounts.map((acc) => {
                       const selected = acc.uid === activeUid;
+                      const shownUid = formatUidForDisplay(acc.uid, hideUid);
                       return (
                         <button
                           key={acc.uid}
@@ -157,14 +166,14 @@ export function TopBar({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span className="truncate font-semibold">
-                                {acc.alias || `UID ${acc.uid}`}
+                                {acc.alias || `UID ${shownUid}`}
                               </span>
                               <span className="shrink-0 rounded bg-[var(--surface-subtle)] px-1.5 py-0.2 text-[10px] font-medium text-[var(--text-secondary)]">
                                 {acc.serverRegion === "cn" ? t.app.cnServer : t.app.globalServer}
                               </span>
                             </div>
                             <div className="mt-0.5 text-[10.5px] text-[var(--text-muted)] tabular-nums">
-                              {acc.alias ? `UID ${acc.uid} · ` : ""}
+                              {acc.alias ? `UID ${shownUid} · ` : ""}
                               {formatMessage(t.accountsModal.pullsSummary, {
                                 pulls: acc.totalPulls,
                                 fiveStars: acc.fiveStarCount,
@@ -328,6 +337,21 @@ export function TopBar({
             {backupCount > 0 && (
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500" />
             )}
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={hideUid}
+            aria-label={hideUid ? t.app.hideUidOff : t.app.hideUidOn}
+            title={hideUid ? t.app.hideUidOff : t.app.hideUidOn}
+            onClick={onToggleHideUid}
+            className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition focus-visible:outline-2 focus-visible:outline-teal-600 ${
+              hideUid
+                ? "bg-teal-600/15 text-teal-700 dark:bg-teal-400/20 dark:text-teal-300"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {hideUid ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
 
           <button
