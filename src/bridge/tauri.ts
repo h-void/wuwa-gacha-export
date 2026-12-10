@@ -17,6 +17,8 @@ import type {
   RestoreBackupResponse,
   SavedLogLocation,
   SettingsPatch,
+  SyncBackupResult,
+  SyncMergeResponse,
 } from "@/types/gacha";
 
 export const wuwaApi = {
@@ -110,6 +112,26 @@ export const wuwaApi = {
 
   openDataFolder(): Promise<void> {
     return invoke<void>("open_data_folder");
+  },
+
+  pickSyncFolder(): Promise<AppConfig | null> {
+    return invoke<AppConfig | null>("pick_sync_folder");
+  },
+
+  clearSyncFolder(): Promise<AppConfig> {
+    return invoke<AppConfig>("clear_sync_folder");
+  },
+
+  syncFolderBackupNow(): Promise<SyncBackupResult> {
+    return invoke<SyncBackupResult>("sync_folder_backup_now");
+  },
+
+  mergeFromSyncFolder(): Promise<SyncMergeResponse> {
+    return invoke<SyncMergeResponse>("merge_from_sync_folder");
+  },
+
+  openSyncFolder(): Promise<void> {
+    return invoke<void>("open_sync_folder");
   },
 
   getItemIcons(items: IconLookupItem[]): Promise<Record<string, string>> {

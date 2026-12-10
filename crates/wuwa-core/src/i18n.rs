@@ -226,6 +226,7 @@ pub fn format_outcome(outcome: Option<FiftyFiftyOutcome>, locale: LocaleCode) ->
 
 pub struct BackendMessages {
     pub pick_log_title: &'static str,
+    pub pick_sync_folder_title: &'static str,
     pub save_excel_title: &'static str,
     pub save_json_title: &'static str,
     pub save_image_title: &'static str,
@@ -249,12 +250,15 @@ pub struct BackendMessages {
     pub invalid_backup_file: &'static str,
     pub invalid_image_data: &'static str,
     pub fetch_aborted: &'static str,
+    pub sync_folder_not_configured: &'static str,
+    pub sync_folder_missing: &'static str,
 }
 
 pub fn backend_messages(locale: LocaleCode) -> BackendMessages {
     match locale {
         LocaleCode::ZhCn => BackendMessages {
             pick_log_title: "选择鸣潮 Client.log 文件",
+            pick_sync_folder_title: "选择同步备份文件夹（如 OneDrive / Google Drive / iCloud）",
             save_excel_title: "保存鸣潮唤取记录 Excel",
             save_json_title: "保存唤取记录 JSON",
             save_image_title: "保存鸣潮分享长图 PNG",
@@ -278,9 +282,12 @@ pub fn backend_messages(locale: LocaleCode) -> BackendMessages {
             invalid_backup_file: "无效或已损坏的备份文件。",
             invalid_image_data: "无效的 PNG 图片数据。",
             fetch_aborted: "已取消拉取",
+            sync_folder_not_configured: "尚未设置同步备份文件夹。",
+            sync_folder_missing: "所选同步备份文件夹不存在或无法访问，请重新选择。",
         },
         LocaleCode::ZhTw => BackendMessages {
             pick_log_title: "選擇鳴潮 Client.log 檔案",
+            pick_sync_folder_title: "選擇同步備份資料夾（如 OneDrive / Google Drive / iCloud）",
             save_excel_title: "儲存鳴潮喚取記錄 Excel",
             save_json_title: "儲存喚取記錄 JSON",
             save_image_title: "儲存鳴潮分享長圖 PNG",
@@ -304,9 +311,12 @@ pub fn backend_messages(locale: LocaleCode) -> BackendMessages {
             invalid_backup_file: "無效或已損壞的備份檔案。",
             invalid_image_data: "無效的 PNG 圖片資料。",
             fetch_aborted: "已取消拉取",
+            sync_folder_not_configured: "尚未設定同步備份資料夾。",
+            sync_folder_missing: "所選同步備份資料夾不存在或無法存取，請重新選擇。",
         },
         LocaleCode::EnUs => BackendMessages {
             pick_log_title: "Select Wuthering Waves Client.log",
+            pick_sync_folder_title: "Select Synced Backup Folder (OneDrive / Google Drive / iCloud)",
             save_excel_title: "Export Wuthering Waves Convene Excel",
             save_json_title: "Export Convene History JSON",
             save_image_title: "Save Convene Share Card PNG",
@@ -330,9 +340,12 @@ pub fn backend_messages(locale: LocaleCode) -> BackendMessages {
             invalid_backup_file: "Invalid or corrupted backup file.",
             invalid_image_data: "Invalid PNG image payload.",
             fetch_aborted: "Fetch aborted",
+            sync_folder_not_configured: "No synced backup folder is configured yet.",
+            sync_folder_missing: "The synced backup folder does not exist or is inaccessible. Please choose it again.",
         },
         LocaleCode::JaJp => BackendMessages {
             pick_log_title: "鳴潮 Client.log を選択",
+            pick_sync_folder_title: "同期バックアップフォルダを選択（OneDrive / Google Drive / iCloud）",
             save_excel_title: "鳴潮集音履歴を Excel で保存",
             save_json_title: "集音履歴を JSON で保存",
             save_image_title: "共有用ロング画像 PNG を保存",
@@ -356,9 +369,12 @@ pub fn backend_messages(locale: LocaleCode) -> BackendMessages {
             invalid_backup_file: "無効または破損したバックアップファイルです。",
             invalid_image_data: "無効な PNG 画像データです。",
             fetch_aborted: "取得をキャンセルしました",
+            sync_folder_not_configured: "同期バックアップフォルダが設定されていません。",
+            sync_folder_missing: "選択された同期フォルダが存在しないかアクセスできません。再選択してください。",
         },
         LocaleCode::KoKr => BackendMessages {
             pick_log_title: "명조 Client.log 파일 선택",
+            pick_sync_folder_title: "동기화 백업 폴더 선택 (OneDrive / Google Drive / iCloud)",
             save_excel_title: "명조 튜닝 기록 Excel 저장",
             save_json_title: "튜닝 기록 JSON 저장",
             save_image_title: "공유용 긴 이미지 PNG 저장",
@@ -382,6 +398,8 @@ pub fn backend_messages(locale: LocaleCode) -> BackendMessages {
             invalid_backup_file: "유효하지 않거나 손상된 백업 파일입니다.",
             invalid_image_data: "유효하지 않은 PNG 이미지 데이터입니다.",
             fetch_aborted: "불러오기가 취소되었습니다",
+            sync_folder_not_configured: "동기화 백업 폴더가 아직 설정되지 않았습니다.",
+            sync_folder_missing: "설정한 동기화 폴더가 없거나 접근할 수 없습니다. 다시 선택해 주세요.",
         },
     }
 }

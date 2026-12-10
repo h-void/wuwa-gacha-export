@@ -11,10 +11,11 @@ import { TopBar } from "@/components/TopBar";
 import { applyConveneMetadata } from "@/data/banners";
 import { applyPoolMetadata, getPoolConfig } from "@/data/pools";
 import { formatMessage, TRANSLATIONS } from "@/i18n";
-import { computeAccountStats } from "@/lib/stats";
+import { computeAccountStats, formatUidForDisplay } from "@/lib/stats";
 import type {
   AccountData,
   AccountSummary,
+  AppConfig,
   BackupEntry,
   ConveneMetadata,
   FetchProgressEvent,
@@ -44,6 +45,10 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() =>
     document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light",
   );
+  const [hideUid, setHideUid] = useState(false);
+  const [syncFolderDir, setSyncFolderDir] = useState<string | null>(null);
+  const [deviceId, setDeviceId] = useState<string | null>(null);
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [activeAccount, setActiveAccount] = useState<AccountData | null>(null);
   const [backups, setBackups] = useState<BackupEntry[]>([]);
@@ -63,6 +68,15 @@ export default function App() {
   const [metadataVersion, setMetadataVersion] = useState<string>("bundled");
 
   const t = TRANSLATIONS[locale];
+
+  const applyConfigState = useCallback((cfg: AppConfig) => {
+    setLocale(cfg.locale);
+    setTheme(cfg.theme);
+    setHideUid(Boolean(cfg.hideUid));
+    setSyncFolderDir(cfg.syncFolderDir ?? null);
+    setDeviceId(cfg.deviceId ?? null);
+    setLastSyncAt(cfg.lastSyncAt ?? null);
+  }, []);
 
   const applyHotMetadata = useCallback((meta: ConveneMetadata) => {
     applyConveneMetadata(meta);
@@ -159,17 +173,17 @@ export default function App() {
 
   const refreshState = useCallback(async () => {
     const state = await wuwaApi.getInitialState();
-    setLocale(state.config.locale);
-    setTheme(state.config.theme);
+    applyConfigState(state.config);
     setAccounts(state.accounts);
     setActiveAccount(state.activeAccount);
     setBackups(state.backups ?? []);
-  }, []);
+  }, [applyConfigState]);
 
   const handleFetchResult = useCallback(
     async (res: FetchResult) => {
       setActiveAccount(res.account);
       const state = await wuwaApi.getInitialState();
+      applyConfigState(state.config);
       setAccounts(state.accounts);
       setBackups(state.backups ?? []);
       setFetchModalOpen(false);
@@ -195,7 +209,7 @@ export default function App() {
         );
       }
     },
-    [pushToast],
+    [applyConfigState, pushToast],
   );
 
   const runWithBusy = useCallback(
@@ -261,8 +275,7 @@ export default function App() {
       .getInitialState()
       .then((state) => {
         if (disposed) return;
-        setLocale(state.config.locale);
-        setTheme(state.config.theme);
+        applyConfigState(state.config);
         setAccounts(state.accounts);
         setActiveAccount(state.activeAccount);
         setBackups(state.backups ?? []);
@@ -315,7 +328,7 @@ export default function App() {
       unlistenProgress?.();
       unlistenDrop?.();
     };
-  }, [applyHotMetadata, handleDroppedFile]);
+  }, [applyConfigState, applyHotMetadata, handleDroppedFile]);
 
   const openFetchModal = (tab: "log" | "cloud" | "manual" = "log") => {
     setFetchModalTab(tab);
@@ -347,7 +360,7 @@ export default function App() {
       setAccounts(res.accounts);
       setActiveAccount(res.activeAccount);
       setBackups(res.backups ?? []);
-      pushToast("info", formatMessage(t.toast.deleted, { uid }));
+      pushToast("info", formatMessage(t.toast.deleted, { uid: formatUidForDisplay(uid, hideUid) }));
     } catch (err) {
       pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
     }
@@ -369,7 +382,12 @@ export default function App() {
       setAccounts(res.accounts);
       setActiveAccount(res.activeAccount);
       setBackups(res.backups);
-      pushToast("success", formatMessage(t.toast.restored, { uid: res.restoredUid }));
+      pushToast(
+        "success",
+        formatMessage(t.toast.restored, { uid: formatUidForDisplay(res.restoredUid, hideUid) }),
+      );
+      const latest = await wuwaApi.getInitialState();
+      applyConfigState(latest.config);
     } catch (err) {
       pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
     }
@@ -384,6 +402,78 @@ export default function App() {
     }
   };
 
+  const handlePickSyncFolder = async () => {
+    try {
+      const cfg = await wuwaApi.pickSyncFolder();
+      if (!cfg) return;
+      applyConfigState(cfg);
+      if (cfg.syncFolderDir) {
+        pushToast("success", formatMessage(t.toast.syncFolderSet, { path: cfg.syncFolderDir }));
+      }
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleClearSyncFolder = async () => {
+    try {
+      const cfg = await wuwaApi.clearSyncFolder();
+      applyConfigState(cfg);
+      pushToast("info", t.toast.syncFolderCleared);
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleOpenSyncFolder = async () => {
+    try {
+      await wuwaApi.openSyncFolder();
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleSyncFolderBackupNow = async () => {
+    try {
+      const res = await wuwaApi.syncFolderBackupNow();
+      setLastSyncAt(res.syncedAt);
+      pushToast(
+        "success",
+        formatMessage(t.toast.syncFolderBackedUp, { accounts: res.accountCount }),
+      );
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
+  const handleMergeFromSyncFolder = async () => {
+    try {
+      const res = await wuwaApi.mergeFromSyncFolder();
+      applyConfigState(res.config);
+      setAccounts(res.accounts);
+      setActiveAccount(res.activeAccount);
+      setBackups(res.backups ?? []);
+      if (res.merge.addedCount > 0) {
+        pushToast(
+          "success",
+          formatMessage(t.toast.syncFolderMerged, {
+            files: res.merge.filesMerged,
+            added: res.merge.addedCount,
+          }),
+        );
+      } else {
+        pushToast(
+          "info",
+          formatMessage(t.toast.syncFolderNoNew, {
+            files: res.merge.filesScanned,
+          }),
+        );
+      }
+    } catch (err) {
+      pushToast("error", `${t.toast.errorPrefix}${errorToString(err)}`);
+    }
+  };
+
   const handleChangeLocale = async (nextLocale: LocaleCode) => {
     setLocale(nextLocale);
     await wuwaApi.updateSettings({ locale: nextLocale });
@@ -393,6 +483,12 @@ export default function App() {
     const next: ThemeMode = theme === "light" ? "dark" : "light";
     setTheme(next);
     await wuwaApi.updateSettings({ theme: next });
+  };
+
+  const handleToggleHideUid = async () => {
+    const next = !hideUid;
+    setHideUid(next);
+    await wuwaApi.updateSettings({ hideUid: next });
   };
 
   const handleExportExcel = async () => {
@@ -470,6 +566,7 @@ export default function App() {
         backupCount={backups.length}
         locale={locale}
         theme={theme}
+        hideUid={hideUid}
         t={t}
         busy={busy}
         onSelectAccount={(uid) => void handleSelectAccount(uid)}
@@ -488,6 +585,7 @@ export default function App() {
         onOpenDataFolder={() => void wuwaApi.openDataFolder()}
         onChangeLocale={(next) => void handleChangeLocale(next)}
         onToggleTheme={() => void handleToggleTheme()}
+        onToggleHideUid={() => void handleToggleHideUid()}
       />
 
       <main className="mx-auto max-w-[1260px] space-y-5 px-6 py-6">
@@ -545,6 +643,10 @@ export default function App() {
           accounts={accounts}
           activeUid={activeAccount?.uid ?? null}
           backups={backups}
+          hideUid={hideUid}
+          syncFolderDir={syncFolderDir}
+          deviceId={deviceId}
+          lastSyncAt={lastSyncAt}
           t={t}
           busy={busy}
           onClose={() => setAccountModalTab(null)}
@@ -555,6 +657,11 @@ export default function App() {
           onCreateSnapshot={handleCreateSnapshot}
           onRestoreBackup={handleRestoreBackup}
           onDeleteBackup={handleDeleteBackup}
+          onPickSyncFolder={handlePickSyncFolder}
+          onClearSyncFolder={handleClearSyncFolder}
+          onOpenSyncFolder={handleOpenSyncFolder}
+          onSyncFolderBackupNow={handleSyncFolderBackupNow}
+          onMergeFromSyncFolder={handleMergeFromSyncFolder}
         />
       )}
 

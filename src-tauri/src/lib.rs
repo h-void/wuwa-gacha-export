@@ -26,7 +26,7 @@ use wuwa_core::storage::LocalStorage;
 use wuwa_core::types::{
     AccountData, AccountSummary, AppConfig, BackupEntry, DeleteAccountResponse, ExportFileResponse,
     FetchPhase, FetchProgressEvent, FetchResult, ImportResult, InitialStatePayload, LocaleCode,
-    RestoreBackupResponse, SavedLogLocation, SettingsPatch,
+    RestoreBackupResponse, SavedLogLocation, SettingsPatch, SyncBackupResult, SyncMergeResponse,
 };
 
 struct AppState {
@@ -147,6 +147,9 @@ async fn run_wuwa_sync_with_url(
     state
         .storage
         .save_account_url(&cred.player_id, &cred.raw_url)?;
+    let _ = state
+        .storage
+        .sync_to_folder_if_configured(&app.package_info().version.to_string(), locale);
 
     emit_progress(
         app,
@@ -251,6 +254,7 @@ fn create_manual_backup(
 #[tauri::command]
 fn restore_backup(
     filename: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<RestoreBackupResponse, String> {
     let locale = current_locale(&state.storage);
@@ -259,6 +263,9 @@ fn restore_backup(
         .storage
         .restore_backup(&filename)
         .map_err(|_| msgs.invalid_backup_file.to_string())?;
+    let _ = state
+        .storage
+        .sync_to_folder_if_configured(&app.package_info().version.to_string(), locale);
     let restored_uid = restored.uid.clone();
     let accounts = state.storage.list_accounts()?;
     let backups = state.storage.list_backups()?;
@@ -646,19 +653,27 @@ async fn import_json_file(
         .await
         .map_err(|e| e.to_string())?;
     let res = import_json_string_into_storage(&raw, &state.storage, locale)?;
+    let _ = state
+        .storage
+        .sync_to_folder_if_configured(&app.package_info().version.to_string(), locale);
     Ok(Some(res))
 }
 
 #[tauri::command]
 async fn import_json_path(
     file_path: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<ImportResult, String> {
     let locale = current_locale(&state.storage);
     let raw = tokio::fs::read_to_string(&file_path)
         .await
         .map_err(|e| e.to_string())?;
-    import_json_string_into_storage(&raw, &state.storage, locale)
+    let res = import_json_string_into_storage(&raw, &state.storage, locale)?;
+    let _ = state
+        .storage
+        .sync_to_folder_if_configured(&app.package_info().version.to_string(), locale);
+    Ok(res)
 }
 
 #[tauri::command]
@@ -667,6 +682,105 @@ fn open_data_folder(app: AppHandle, state: State<'_, AppState>) -> Result<(), St
     let path_str = state.storage.base_dir().to_string_lossy().into_owned();
     app.opener()
         .open_path(path_str, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn pick_sync_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<AppConfig>, String> {
+    let locale = current_locale(&state.storage);
+    let msgs = backend_messages(locale);
+    let (tx, rx) = oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title(msgs.pick_sync_folder_title)
+        .pick_folder(move |picked| {
+            let _ = tx.send(picked);
+        });
+
+    let Some(target) = rx.await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let target_path = target.into_path().map_err(|e| e.to_string())?;
+    let path_str = target_path.to_string_lossy().into_owned();
+    let cfg = state.storage.set_sync_folder(Some(path_str), locale)?;
+    if !state.storage.list_accounts()?.is_empty() {
+        let _ = state
+            .storage
+            .sync_to_folder_if_configured(&app.package_info().version.to_string(), locale);
+        return Ok(Some(state.storage.load_config()?));
+    }
+    Ok(Some(cfg))
+}
+
+#[tauri::command]
+fn clear_sync_folder(state: State<'_, AppState>) -> Result<AppConfig, String> {
+    let locale = current_locale(&state.storage);
+    state.storage.set_sync_folder(None, locale)
+}
+
+#[tauri::command]
+fn sync_folder_backup_now(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<SyncBackupResult, String> {
+    let locale = current_locale(&state.storage);
+    state
+        .storage
+        .sync_to_folder(&app.package_info().version.to_string(), locale)
+}
+
+#[tauri::command]
+fn merge_from_sync_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<SyncMergeResponse, String> {
+    let locale = current_locale(&state.storage);
+    let merge = state.storage.merge_from_sync_folder(locale)?;
+    if merge.added_count > 0 {
+        let _ = state
+            .storage
+            .sync_to_folder_if_configured(&app.package_info().version.to_string(), locale);
+    }
+    let config = state.storage.load_config()?;
+    let accounts = state.storage.list_accounts()?;
+    let backups = state.storage.list_backups()?;
+    let active_uid = config
+        .current_uid
+        .clone()
+        .or_else(|| accounts.first().map(|a| a.uid.clone()));
+    let active_account = match active_uid {
+        Some(uid) => state.storage.load_account(&uid)?,
+        None => None,
+    };
+    Ok(SyncMergeResponse {
+        merge,
+        accounts,
+        active_account,
+        backups,
+        config,
+    })
+}
+
+#[tauri::command]
+fn open_sync_folder(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let locale = current_locale(&state.storage);
+    let msgs = backend_messages(locale);
+    let cfg = state.storage.load_config()?;
+    let dir = cfg
+        .sync_folder_dir
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| msgs.sync_folder_not_configured.to_string())?
+        .to_string();
+    if !std::path::Path::new(&dir).is_dir() {
+        return Err(msgs.sync_folder_missing.to_string());
+    }
+    app.opener()
+        .open_path(dir, None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -802,6 +916,11 @@ pub fn run() {
             import_json_file,
             import_json_path,
             open_data_folder,
+            pick_sync_folder,
+            clear_sync_folder,
+            sync_folder_backup_now,
+            merge_from_sync_folder,
+            open_sync_folder,
             get_item_icons,
             get_convene_metadata,
             refresh_convene_metadata,

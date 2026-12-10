@@ -20,6 +20,8 @@ export interface TranslationBundle {
     themeToDark: string;
     themeToLight: string;
     languageLabel: string;
+    hideUidOn: string;
+    hideUidOff: string;
   };
   actions: {
     fetch: string;
@@ -129,6 +131,17 @@ export interface TranslationBundle {
     deleteBackupBtn: string;
     noBackups: string;
     pullsSummary: string;
+    syncFolderTitle: string;
+    syncFolderDesc: string;
+    syncFolderUnset: string;
+    syncFolderChoose: string;
+    syncFolderChange: string;
+    syncFolderOpen: string;
+    syncFolderDisable: string;
+    syncFolderBackupNow: string;
+    syncFolderMergeNow: string;
+    syncFolderLastSync: string;
+    syncFolderDeviceTag: string;
   };
   shareCard: {
     title: string;
@@ -143,6 +156,7 @@ export interface TranslationBundle {
     copied: string;
     copyFailed: string;
     rendering: string;
+    updating: string;
     footerNote: string;
     luckMythic: string;
     luckLucky: string;
@@ -192,6 +206,11 @@ export interface TranslationBundle {
     snapshotCreated: string;
     aliasSaved: string;
     shareCopied: string;
+    syncFolderSet: string;
+    syncFolderCleared: string;
+    syncFolderBackedUp: string;
+    syncFolderMerged: string;
+    syncFolderNoNew: string;
     errorPrefix: string;
   };
 }

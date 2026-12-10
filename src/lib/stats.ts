@@ -66,9 +66,14 @@ export function computePitySummary(hits: readonly FiveStarHit[]): PitySummary {
 export function maskUid(uid: string): string {
   const trimmed = uid.trim();
   if (trimmed.length <= 4) return "****";
+  if (trimmed.length <= 6) return `${trimmed.slice(0, 1)}***${trimmed.slice(-1)}`;
   const prefix = trimmed.slice(0, 3);
   const suffix = trimmed.slice(-3);
   return `${prefix}***${suffix}`;
+}
+
+export function formatUidForDisplay(uid: string, hideUid: boolean): string {
+  return hideUid ? maskUid(uid) : uid;
 }
 
 export function computePoolStats(

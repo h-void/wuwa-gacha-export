@@ -15,6 +15,7 @@ import {
   computePoolSegments,
   computePoolStats,
   computePitySummary,
+  formatUidForDisplay,
   maskUid,
 } from "@/lib/stats";
 import type { AccountData, GachaRecord, LocaleCode } from "@/types/gacha";
@@ -60,8 +61,11 @@ describe("5-language i18n & pool localization", () => {
       const bundle = TRANSLATIONS[locale];
       expect(collectKeys(bundle)).toEqual(baseKeys);
       expect(bundle.app.title.length).toBeGreaterThan(0);
+      expect(bundle.app.hideUidOn.length).toBeGreaterThan(0);
       expect(bundle.accountsModal.title.length).toBeGreaterThan(0);
+      expect(bundle.accountsModal.syncFolderTitle.length).toBeGreaterThan(0);
       expect(bundle.shareCard.title.length).toBeGreaterThan(0);
+      expect(bundle.shareCard.updating.length).toBeGreaterThan(0);
     }
     expect(formatMessage(TRANSLATIONS["ja-JP"].overview.activePools, { count: 4 })).toBe(
       "4 種類の集音を記録",
@@ -217,7 +221,10 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
       avg: (12 + 68 + 74) / 3,
     });
     expect(maskUid("106485288")).toBe("106***288");
+    expect(maskUid("12345")).toBe("1***5");
     expect(maskUid("1234")).toBe("****");
+    expect(formatUidForDisplay("106485288", false)).toBe("106485288");
+    expect(formatUidForDisplay("106485288", true)).toBe("106***288");
   });
 
   it("supports runtime hot-updating of future v4.0 banners, 5-locale resonator names, extra pools, and standard 5★ IDs", () => {
