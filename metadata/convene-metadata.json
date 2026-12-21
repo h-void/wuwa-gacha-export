@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.11.23",
-  "latestGameVersion": "3.8",
+  "dataVersion": "2026.12.21",
+  "latestGameVersion": "4.0",
   "standardFiveStarCharIds": [
     1104,
     1203,
@@ -307,6 +307,20 @@
       "ja": "リリー",
       "ko": "릴리",
       "resourceId": 1512
+    },
+    "anna": {
+      "zh": "安娜",
+      "en": "Anna",
+      "resourceId": 1213,
+      "ja": "アンナ",
+      "ko": "안나"
+    },
+    "lucielle": {
+      "zh": "露希尔",
+      "en": "Lucielle",
+      "resourceId": 1513,
+      "ja": "ルシェル",
+      "ko": "루시엘"
     }
   },
   "phases": [
