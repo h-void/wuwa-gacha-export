@@ -136,8 +136,8 @@ describe("Frontend convene statistics parity", () => {
 });
 
 describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
-  it("tracks debut vs rerun numbers accurately across v1.0–v3.8", () => {
-    expect(WUWA_BANNER_PHASES.length).toBeGreaterThanOrEqual(45);
+  it("tracks debut vs rerun numbers accurately across v1.0–v4.0", () => {
+    expect(WUWA_BANNER_PHASES.length).toBeGreaterThanOrEqual(51);
     const v1p1 = matchBannerPhase("1", "2024-05-25 12:00:00");
     expect(v1p1?.id).toBe("1.0-p1");
     expect(v1p1?.featured[0]?.runNumber).toBe(1);
@@ -154,6 +154,23 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
     const reverb = matchBannerPhase("12", "2026-11-20 10:00:00");
     expect(reverb?.kind).toBe("reverb");
     expect(reverb?.id).toBe("3.8-reverb");
+
+    const v40p1 = matchBannerPhase("1", "2026-12-25 12:00:00");
+    expect(v40p1?.id).toBe("4.0-p1");
+    expect(v40p1?.featured.find((u) => u.key === "anna")?.runNumber).toBe(1);
+    expect(v40p1?.featured.find((u) => u.key === "aemeath")?.runNumber).toBe(3);
+    expect(v40p1?.featured.find((u) => u.key === "mornye")?.runNumber).toBe(4);
+
+    const v40p2 = matchBannerPhase("1", "2027-01-20 12:00:00");
+    expect(v40p2?.id).toBe("4.0-p2");
+    expect(v40p2?.featured.find((u) => u.key === "lucielle")?.runNumber).toBe(1);
+    expect(v40p2?.featured.find((u) => u.key === "qingxiao")?.runNumber).toBe(2);
+    expect(v40p2?.featured.find((u) => u.key === "denia")?.runNumber).toBe(3);
+
+    const v40Collab = matchBannerPhase("10", "2026-12-25 10:00:00");
+    expect(v40Collab?.id).toBe("4.0-collab");
+    expect(v40Collab?.featured.find((u) => u.key === "lucy")?.runNumber).toBe(2);
+    expect(v40Collab?.featured.find((u) => u.key === "rebecca")?.runNumber).toBe(2);
   });
 
   it("segments pulls by banner phase while preserving cross-phase pity and falling back to month for future versions", () => {
@@ -227,7 +244,7 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
     expect(formatUidForDisplay("106485288", true)).toBe("106***288");
   });
 
-  it("supports runtime hot-updating of future v4.0 banners, 5-locale resonator names, extra pools, and standard 5★ IDs", () => {
+  it("supports runtime hot-updating of future v4.5 banners, 5-locale resonator names, extra pools, and standard 5★ IDs", () => {
     try {
       // Bundled Nanoka-enriched metadata already provides JA & KO resonator names
       const jiyanUnit = matchBannerPhase("1", "2024-05-25 12:00:00")?.featured[0];
@@ -250,13 +267,13 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
         },
         phases: [
           {
-            id: "4.0-p1",
-            version: "4.0",
+            id: "4.5-p1",
+            version: "4.5",
             phase: 1,
             kind: "phase",
             poolIds: ["1", "2", "14"],
-            startDate: "2027-01-01",
-            endDate: "2027-01-21",
+            startDate: "2028-01-01",
+            endDate: "2028-01-21",
             featuredKeys: ["future_star"],
           },
         ],
@@ -290,8 +307,8 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
         ],
       );
 
-      const matched = matchBannerPhase("14", "2027-01-10 12:00:00");
-      expect(matched?.id).toBe("4.0-p1");
+      const matched = matchBannerPhase("14", "2028-01-10 12:00:00");
+      expect(matched?.id).toBe("4.5-p1");
       const futureUnit = matched?.featured[0];
       expect(futureUnit).toBeDefined();
       if (futureUnit) {
@@ -302,7 +319,7 @@ describe("Banner/rerun phase segmentation, pity summary & UID masking", () => {
 
       // New hot-updated standard 5★ ID (1999) is recognized as a 50/50 loss
       const stats = computePoolStats(
-        [makeRec("2027-01-10 12:00:00", 1999, 5, "NewStandard", "14")],
+        [makeRec("2028-01-10 12:00:00", 1999, 5, "NewStandard", "14")],
         getPoolConfig("14"),
       );
       expect(stats.fiftyFiftyLosses).toBe(1);

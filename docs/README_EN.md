@@ -10,7 +10,7 @@
 ## Highlights
 
 - **3 Easy Sync Methods**: Auto-detects & decodes v3.4+ XOR-encrypted `Client.log`, sandboxed Cloud WuWa WebView capture (CN), plus manual URL paste and drag-and-drop import.
-- **Deep Pity & Banner/Rerun Analytics**: Covers all 13 CN & Global banner types, 80/50 pity meters, and 50/50 win rate. Includes an upgraded ECharts 6 pity distribution bar chart (**10-pull / 5-pull toggle**, **min / median / max**, **soft-pity marker**, and hit-list tooltips) plus **v1.0–v3.8 banner & rerun phase segmentation** with true carried pity and click-to-filter history.
+- **Deep Pity & Banner/Rerun Analytics**: Covers all 13 CN & Global banner types, 80/50 pity meters, and 50/50 win rate. Includes an upgraded ECharts 6 pity distribution bar chart (**10-pull / 5-pull toggle**, **min / median / max**, **soft-pity marker**, and hit-list tooltips) plus **v1.0–v4.0 banner & rerun phase segmentation** with true carried pity and click-to-filter history.
 - **Multi-Account Profiles & One-Click Backup Restore**: Top-bar account switcher popover with custom aliases and safe two-step deletion; automatic rolling pre-write snapshots before every sync/import/delete, manual snapshots, and **one-click restore** (including recovering previously deleted accounts).
 - **Shareable Long-Image PNG & Multi-Format Export**: Built-in offline Canvas 2D **2x Retina share card** generator (current pool or all-pools overview, dark/light card themes, UID privacy mask, Save PNG & Copy Image), plus **Excel (`.xlsx`)**, **Native JSON**, and **WuWa Tracker JSON** export.
 - **5 Languages & Ultra-Light**: Built-in `zh-CN` / `zh-TW` / `en-US` / `ja-JP` / `ko-KR` with automatic OS detection, powered by Tauri v2 + Rust (~5–10 MB installer).

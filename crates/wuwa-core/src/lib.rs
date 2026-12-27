@@ -613,14 +613,17 @@ mod tests {
 
         let (bundled, origin) = store.load_best().unwrap();
         assert_eq!(origin, MetadataOrigin::Bundled);
-        assert!(bundled.resonators.len() >= 40);
-        assert!(bundled.phases.len() >= 48);
+        assert!(bundled.resonators.len() >= 42);
+        assert!(bundled.phases.len() >= 51);
+        assert!(bundled.phases.iter().any(|p| p.id == "4.0-p1"));
+        assert!(bundled.phases.iter().any(|p| p.id == "4.0-p2"));
+        assert!(bundled.phases.iter().any(|p| p.id == "4.0-collab"));
         assert_eq!(store.effective_pools().len(), 13);
 
-        // Install a newer v4.0 hot-update with a new Resonator, phase, extra pool #14, and standard 5★ ID
+        // Install a newer v4.5 hot-update with a new Resonator, phase, extra pool #14, and standard 5★ ID
         let mut future = load_bundled_metadata().unwrap();
         future.data_version = "2099.01.01".to_string();
-        future.latest_game_version = "4.0".to_string();
+        future.latest_game_version = "4.5".to_string();
         future.standard_five_star_char_ids.push(1999);
         future.resonators.insert(
             "future_rover_friend".to_string(),
@@ -634,13 +637,13 @@ mod tests {
             },
         );
         future.phases.push(RawBannerPhase {
-            id: "4.0-p1".to_string(),
-            version: "4.0".to_string(),
+            id: "4.5-p1".to_string(),
+            version: "4.5".to_string(),
             phase: 1,
             kind: "phase".to_string(),
             pool_ids: vec!["1".to_string(), "2".to_string()],
-            start_date: "2027-01-01".to_string(),
-            end_date: "2027-01-21".to_string(),
+            start_date: "2028-01-01".to_string(),
+            end_date: "2028-01-21".to_string(),
             featured_keys: vec!["future_rover_friend".to_string()],
         });
         future.extra_pools.push(PoolConfig {
@@ -670,7 +673,7 @@ mod tests {
         // Reloading picks up hot-updated metadata, extra pool #14, and updated standard IDs
         let (reloaded, reloaded_origin) = store.load_best().unwrap();
         assert_eq!(reloaded_origin, MetadataOrigin::LocalHotUpdate);
-        assert_eq!(reloaded.latest_game_version, "4.0");
+        assert_eq!(reloaded.latest_game_version, "4.5");
         assert_eq!(store.effective_pools().len(), 14);
         assert!(store.effective_standard_five_star_ids().contains(&1999));
 
