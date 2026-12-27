@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.21",
+  "dataVersion": "2026.12.27",
   "latestGameVersion": "4.0",
   "standardFiveStarCharIds": [
     1104,
@@ -317,6 +317,7 @@
     },
     "lucielle": {
       "zh": "露希尔",
+      "zhTw": "露希爾",
       "en": "Lucielle",
       "resourceId": 1513,
       "ja": "ルシェル",
@@ -1064,7 +1065,7 @@
         "13"
       ],
       "startDate": "2026-11-12",
-      "endDate": "2026-12-23",
+      "endDate": "2026-12-21",
       "featuredKeys": [
         "camellya",
         "roccia",
@@ -1099,11 +1100,61 @@
         "2"
       ],
       "startDate": "2026-12-03",
-      "endDate": "2026-12-23",
+      "endDate": "2026-12-21",
       "featuredKeys": [
         "hiyuki",
         "yangyang_xuanling",
         "suisui"
+      ]
+    },
+    {
+      "id": "4.0-collab",
+      "version": "4.0",
+      "phase": 1,
+      "kind": "collab",
+      "poolIds": [
+        "10",
+        "11"
+      ],
+      "startDate": "2026-12-22",
+      "endDate": "2027-02-01",
+      "featuredKeys": [
+        "lucy",
+        "rebecca"
+      ]
+    },
+    {
+      "id": "4.0-p1",
+      "version": "4.0",
+      "phase": 1,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2026-12-22",
+      "endDate": "2027-01-13",
+      "featuredKeys": [
+        "anna",
+        "aemeath",
+        "mornye"
+      ]
+    },
+    {
+      "id": "4.0-p2",
+      "version": "4.0",
+      "phase": 2,
+      "kind": "phase",
+      "poolIds": [
+        "1",
+        "2"
+      ],
+      "startDate": "2027-01-14",
+      "endDate": "2027-02-01",
+      "featuredKeys": [
+        "lucielle",
+        "qingxiao",
+        "denia"
       ]
     }
   ]
