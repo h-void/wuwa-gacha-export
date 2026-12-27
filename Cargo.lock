@@ -5551,7 +5551,7 @@ dependencies = [
 
 [[package]]
 name = "wuwa-core"
-version = "2.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5570,7 +5570,7 @@ dependencies = [
 
 [[package]]
 name = "wuwa-gacha-export"
-version = "2.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
